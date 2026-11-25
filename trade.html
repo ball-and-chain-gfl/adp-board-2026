@@ -101,6 +101,17 @@ button.need:hover{box-shadow:0 0 0 1.5px #4b2e83 inset}
 .need.my{background:#ede7f7;color:#4b2e83;border-color:#4b2e83;font-weight:800}
 .need.no{background:#eceef0;color:#6b6f74;border-color:#b8bcc1;font-weight:700;border-style:dashed}
 .need i{font-style:normal;font-weight:600;opacity:.65;margin-left:5px}
+/* the Teams tab: who I've ruled out */
+#rohd{margin-top:14px}
+.rolist{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:8px;margin:0 0 6px;flex:none}
+.roc{display:flex;align-items:center;gap:9px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 9px;min-width:0}
+.roc .av{width:38px;height:38px;flex-basis:38px;border-radius:8px;cursor:pointer}
+.ron{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.25;cursor:pointer}
+.ron b{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ron span{font-size:11.5px;color:var(--dim);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rox{flex:none;font:inherit;font-size:12px;font-weight:700;color:var(--blue);background:none;border:1px solid var(--line);border-radius:6px;padding:6px 9px;cursor:pointer}
+.rox:hover{border-color:var(--blue)}
+.roe{grid-column:1/-1;font-size:12.5px;color:var(--soft);line-height:1.45}
 /* the Teams tab */
 .tmline{font-size:12.5px;color:var(--soft);line-height:1.45;margin:0 0 12px;flex:none}
 .tmgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px;flex:none}
@@ -741,6 +752,8 @@ td select.st:hover,td select.rl:hover,td select.st:focus,td select.rl:focus{bord
   .top1 .tmr{grid-column:1/-1;order:4}
   .bankbar{padding:6px 12px;gap:0 10px}
   .tmgrid{grid-template-columns:minmax(0,1fr)}
+  .rolist{grid-template-columns:minmax(0,1fr)}
+  .rox{padding:9px 10px}
   .tmc .need{padding:8px 10px}
   .lnk2{padding:8px 2px}
   .bk button{width:36px;height:36px}
@@ -898,6 +911,8 @@ td select.st:hover,td select.rl:hover,td select.st:focus,td select.rl:focus{bord
 </section>
 
 <section class="view" id="v-teams" hidden>
+  <div class="sect-h" id="rohd">Players I've ruled out <span id="rocount"></span></div>
+  <div class="rolist" id="rolist"></div>
   <div class="sect-h">What each team needs <span>tap a position to tell the trade tool what you know: <b>needs</b> → <b>doesn't need</b> → back to the numbers</span></div>
   <div class="tmline" id="tmline"></div>
   <div class="tmgrid" id="tmgrid"></div>
@@ -1635,7 +1650,16 @@ function needChip(teamId, pos, big){
 function needsHtml(teamId){ return Object.keys(STARTN).map(pos => needChip(teamId, pos)).join(""); }
 /* The Teams tab: every other team, its record and what it is playing for, and a chip a position.
    A chip shows its depth by the numbers until I say otherwise. */
+function renderRuledOut(){
+  const out = Object.keys(NOGO).map(id => P[id]).filter(Boolean).sort((a, b) => (a.t === b.t ? b.base - a.base : (TEAMS[a.t] ? TEAMS[a.t].name : "~").localeCompare(TEAMS[b.t] ? TEAMS[b.t].name : "~")));
+  $("rocount").innerHTML = out.length ? `${plural(out.length, "player")} · left out of your targets and every package${out.length > 1 ? ` <button class="lnk2" id="roclr">Bring all back</button>` : ""}` : "";
+  $("rolist").innerHTML = out.length ? out.map(p => `<div class="roc">${img(p)}
+      <div class="ron" data-pid="${p.id}"><b>${esc(p.n)}</b><span>${p.pos === "DST" ? "DEF" : p.pos} · ${p.tm} · ${p.t === ME ? "now on my team" : p.t ? esc(TEAMS[p.t].name) : "free agent"}</span></div>
+      <button class="rox" data-no="${p.id}" aria-label="Bring ${esc(p.n)} back">Bring back</button></div>`).join("")
+    : `<div class="roe">Nobody yet. To rule a player out, tap <i>rule out</i> on a top-target card or <i>Rule him out</i> in his card. He'll be listed here.</div>`;
+}
 function renderTeams(){
+  renderRuledOut();
   const others = D.teams.filter(t => t.id !== ME).sort((a, b) => (b.w - a.w) || (b.pf - a.pf));
   const n = Object.values(NEED).reduce((s, o) => s + Object.keys(o).length, 0);
   $("tmline").innerHTML = `<b>Needs</b> makes a team count a player you send at that position as a starter and pay a bit more for him, and it won't give up its own there without getting one back. <b>Doesn't need</b> makes a player there worth little to it, and it'll part with one there more easily. Packages and the builder follow both.${n ? ` <button class="lnk2" id="tmclr">Clear all ${n}</button>` : ""}`;
@@ -3438,6 +3462,10 @@ function boot(d){
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-needpos]"); if(!b) return;
     cycleNeed(+b.dataset.needteam, b.dataset.needpos); renderAll();
+  });
+  $("v-teams").addEventListener("click", e => {
+    const x = e.target.closest("#rolist [data-no]"); if(x){ toggleNogo(x.dataset.no); return; }
+    if(e.target.closest("#roclr")){ NOGO = {}; saveNogo(); renderAll(); }
   });
   $("tmline").addEventListener("click", e => { if(e.target.closest("#tmclr")){ NEED = {}; saveNeed(); renderAll(); } });
   $("src").onchange = e => { SRC = e.target.value; try { localStorage.setItem("trade.src", SRC); } catch(x){} applySrc(); renderAll(); if(S.view === "packages") renderPackages(); };
