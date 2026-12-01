@@ -52,9 +52,6 @@ applies on Targets (table, top cards, free agents) and Waivers, kickers and defe
 - **Targets** — what opens first:
   - *Where I need help*: my lineup's rank at each position, weakest first. Tap a position to
     see only the players who fix it.
-  - *Top targets*: the five best upgrades for now and the playoffs (the grade weighs playoff
-    weeks 1.5×) that some team would actually deal — at least one package with a *Likely yes*
-    or *Worth asking* answer.
   - *Everyone who helps*: a sortable table of every healthy player on another roster who would
     make my lineup better (a quarter-point a week or more), with the best answer any package for
     him gets. *Gettable* narrows it to the realistic ones. Also *Free agents* and *Sell-highs*
@@ -62,8 +59,8 @@ applies on Targets (table, top cards, free agents) and Waivers, kickers and defe
   - Every target carries a **Price** (*Buy low* / *Fair* / *Priced high*, with the gap in points
     a game) and a **When** (*Buy now* / *After wk N* / *Any time*); see *Price and timing* below.
   Tapping any target opens Packages filtered to the deals that would get him, every answer shown.
-  The table's *Replaces* column and each top-target card name the starter of mine he would take
-  the place of.
+  The table's *Replaces* column names the starter of mine he would take the place of. (There
+  used to be a *Top targets* row of cards above the table; it was removed on 12/1. Just the list.)
 - **Roster** — defenses are in every view, the league-wide ones (every rostered player,
   everyone, free agents) included, with a **DEF** button on the position filter; a table of
   only defenses is headed DEF. The rank tiles at the top each have a *see all* link: the whole league at that
@@ -231,7 +228,7 @@ needing one took them to 1,307.
 ### Ruling players out
 
 A player I know I can't get can be **ruled out**: the ✕ at the end of his row on Targets,
-*rule out* on a top-target card, or *Rule him out* in his card. He leaves the targets and every
+or *Rule him out* in his card. He leaves the targets and every
 suggested package (`NOGO`, `trade.nogo` in localStorage). **Everyone I've ruled out is listed in one
 place, at the top of the Teams tab** (`renderRuledOut`): photo, position, NFL team and fantasy team,
 a *Bring back* button each, and *Bring all back*. His name or photo there opens his card. He can
@@ -291,6 +288,47 @@ flex, and my starter / bench / handcuff calls applied.
 - *Lineup after the trade* shows the whole roster with photos: the starters slot by slot (the
   player who came in beside the one who went out), then kicker and defense, then every bench
   player, with anyone arriving in the trade marked *new* and anyone leaving named underneath.
+
+### Chains of trades (Packages → *Chains of trades*)
+
+Two or three **separate** trades in a row, each with a **different** team (a team is in a chain
+once), with the benefit shown for the whole run and after each step. A chain is a list of steps
+`{t, give, get}`, each an ordinary two-team trade. Because no team appears twice, nothing before a
+team's turn touches its roster, so every team is judged by `sideJudge` exactly as it would be
+today; my side is judged on what I hold at the **end** (`mkChain`). Three kinds turn up:
+
+- **stacked**: trades that each stand on their own and add up;
+- **enabled**: the first makes the second sensible (sell a receiver for a back, then backfill);
+- **flip**: I get a player from B only to send him on to C, who wants him more than anything I
+  have. He is tagged *passing through* where he arrives and *from trade 1* where he leaves.
+
+The search (`chainTasks`, run lazily when the Chains list is opened, in slices; about 3 seconds):
+every swap of my own players a team would say yes to (14,269 on 12/1, 1,396 once throw-ins are
+dropped) → the 40 best first trades each with every second trade that still fits → flips (for each
+thing a team could send me that would help, each player on a third team it would take for it,
+got the four cheapest ways) → a third trade on the 30 best pairs. Every trade must add about a
+third of a point a week (`STEP`), a chain is dropped when the same chain with one trade made
+smaller does as well, one chain is kept per end result, and no single trade appears in more than
+six chains. Ranking multiplies the gain by each team's odds of a yes and by 0.9 for each extra
+trade. 282 chains on 12/1 (16 of three trades).
+
+Each card lists the trades in order with the answer for each, my lineup "so far" after each one
+and at the end, and a button, *Bank trade 1, then build trade 2*: it banks the earlier trades
+(so every roster is as it would be; undo from the bar at the top) and opens the last in the
+builder. The usual filters apply (their answer = the least likely yes, a starting position, a
+team, chain length), and a target or my picked players narrow the chains the same way.
+
+### Throw-ins
+
+- **"I get a starting WR"** (the position filter on Packages) means a player at that position who
+  would be **in my lineup**: `startsForMe` works out my best lineup week by week on the roster
+  I'd end up with, and he has to be in it in at least half of the weeks that count (only the
+  playoff weeks when *Playoffs only* is on). A bench receiver who beats the waiver wire is not it.
+- Any player coming to me who doesn't pass that test is tagged **bench for me** on the card.
+- An extra player in a deal has to earn his place: `prune` drops a deal when a smaller one with
+  the same team is within about a third of a point a week (`0.35 × DEN()`) and gets as good an
+  answer. It used to be half a point over the whole season, which any bench body above the
+  waiver wire cleared on a bye week. (175 default packages → 143 on 12/1.)
 
 ### Three-team trades
 
@@ -511,6 +549,16 @@ Two different numbers run the two sides of every deal.
 
 On 11/10 this took realistic two-team deals from 18 to 170, because several of my players have
 outscored their projections and the league pays for that.
+
+### Playoffs only (the switch in the header)
+
+When I'm already in, the **Playoffs only** button beside the Projections menu turns the regular
+season off for MY side (`FOCUS`, kept as `trade.focus`; `poOnly()`): my goal becomes
+`GOALS.po` (`wr: 0`), so only weeks 15–17 count in every grade, target, package, chain and
+waiver number; the weeks I play a team in the deal stop counting too; and the per-week number
+on a card stays but is greyed. Every other team is still judged on what IT is playing for. The
+button hides once the regular season is over. On 12/1 it took 1,282 packages to 1,127, none of
+them costing me in the playoffs.
 
 ### What each team is playing for
 

@@ -23,12 +23,17 @@ header{background:var(--panel);z-index:30;flex:none;border-bottom:1px solid var(
 .tabs{display:flex;gap:2px;background:var(--ink);padding:0 20px}
 .tab{padding:9px 14px;font-size:12.5px;font-weight:700;letter-spacing:.3px;text-decoration:none;color:#b9bcc0;border-bottom:3px solid transparent}
 .tab.on{color:#fff;border-bottom-color:var(--blue)}
+.tab{white-space:nowrap}
 /* where the projections come from: ESPN, Sleeper or a mix */
+.pob{margin-left:auto;align-self:center;font:inherit;font-size:12px;font-weight:700;color:#d5d8dc;background:#2b2e33;border:1px solid #4a4e55;border-radius:999px;padding:4px 11px;min-height:28px;cursor:pointer;white-space:nowrap}
+.pob[hidden]{display:none}
+.pob[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.pob:not([hidden]) + .srcw{margin-left:10px}
 .srcw{margin-left:auto;align-self:center;display:flex;align-items:center;gap:7px;font-size:11.5px;font-weight:700;color:#b9bcc0;letter-spacing:.3px;min-width:0}
 .srcw[hidden]{display:none}
 .srcw select{font:inherit;font-size:12.5px;color:#fff;background:#2b2e33;border:1px solid #4a4e55;border-radius:6px;padding:4px 6px;min-height:28px;max-width:100%;cursor:pointer}
 .srcw select option{color:#111;background:#fff}
-@media (max-width:560px){ .srcw span{display:none} .tabs{padding:0 10px} .tab{padding:9px 9px} .srcw select{min-height:32px} }
+@media (max-width:560px){ .srcw span{display:none} .tabs{padding:0 8px} .tab{padding:9px 7px} .tabx{display:none} .srcw select{min-height:32px;padding:4px 3px} .pob{min-height:32px;padding:4px 7px;font-size:11px} .pob:not([hidden]) + .srcw{margin-left:6px} }
 a.tab:hover{color:#fff}
 
 /* section switch: text tabs with a blue underline */
@@ -350,6 +355,21 @@ td .chip{font-size:11px;padding:1px 7px}
 .pkl{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-content:start;align-items:start;max-width:760px}
 .pkc{background:var(--panel);border:1px solid var(--line);border-radius:8px;cursor:pointer;min-width:0;display:flex;flex-direction:column;text-align:left;color:var(--txt);padding:0}
 .pkc:hover{border-color:var(--blue);box-shadow:0 1px 6px rgba(11,111,208,.12)}
+.pkc.chn{cursor:default}
+.pkc.chn:hover{border-color:var(--line);box-shadow:none}
+.pkc.chn .pkc-t .tn{flex-wrap:wrap;row-gap:2px}
+.pkc.chn .pkc-t .tn span.x{overflow:visible}
+.pkc-t .tn .then{font-size:10px;font-weight:800;color:var(--dim);text-transform:uppercase;letter-spacing:.4px;flex:none}
+.chs + .chs{border-top:2px solid var(--line)}
+.chh{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;padding:9px 12px 0;font-size:13px;min-width:0}
+.chh i{font-style:normal;width:20px;height:20px;border-radius:50%;background:var(--ink);color:#fff;font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.chh .tlg{width:18px;height:18px;flex-basis:18px;font-size:7px}
+.chh > b{font-weight:800;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chrun{margin-left:auto;font-size:12px;color:var(--dim);white-space:nowrap}
+.chrun b{font-weight:800}
+.flipt{font-size:10px;font-weight:800;color:#5b3fb8;background:#ece7fb;border-radius:3px;padding:0 5px;white-space:nowrap;text-transform:uppercase;letter-spacing:.3px}
+.chgo{align-self:flex-start;white-space:normal;text-align:left}
+#pkmode{margin-bottom:10px;align-self:flex-start;flex:none}
 .pkc-h{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line2)}
 .pkc-t{flex:1;min-width:0}
 .pkc-t .tn{display:flex;align-items:center;gap:6px;font-weight:800;font-size:14px;min-width:0}
@@ -358,6 +378,7 @@ td .chip{font-size:11px;padding:1px 7px}
 .pkc-t .sub2 .rec{font-size:11.5px;color:var(--dim);font-weight:700}
 .pkc-g{display:flex;gap:12px;flex:none}
 .pkc-g div{display:flex;flex-direction:column;align-items:flex-end;line-height:1.05}
+.pkc-g div.off{opacity:.4}
 .pkc-g b{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}
 .pkc-g span{font-size:9.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--dim)}
 .pkc-b{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0}
@@ -372,6 +393,7 @@ td .chip{font-size:11px;padding:1px 7px}
 .pr .av{width:46px;height:46px;flex-basis:46px}
 .pr .who{flex:1;min-width:0}
 .pr .nm{font-size:13.5px}
+.benchme{font-size:10px;font-weight:800;color:#6b6f74;background:#eceef0;border-radius:3px;padding:0 5px;white-space:nowrap;text-transform:uppercase;letter-spacing:.3px}
 .pr .pts{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--soft)}
 .pkc-f{padding:8px 12px 10px;border-top:1px solid var(--line2);display:flex;flex-direction:column;gap:6px;background:var(--panel2);border-radius:0 0 8px 8px}
 .pkc-f .them{font-size:12px;color:var(--dim)}
@@ -798,8 +820,9 @@ td select.st:hover,td select.rl:hover,td select.st:focus,td select.rl:focus{bord
 </style></head><body>
 <header>
 <div class="tabs">
-  <a class="tab" href="/">ADP Board</a>
+  <a class="tab" href="/">ADP<span class="tabx"> Board</span></a>
   <div class="tab on">Trade Analyzer</div>
+  <button class="pob" id="pob" hidden aria-pressed="false" title="Already in the playoffs: count only the playoff weeks for my lineup, and ignore what is left of the regular season">Playoffs only</button>
   <label class="srcw" id="srcw" hidden><span>Projections</span>
     <select id="src" aria-label="Projections from"><option value="espn">ESPN</option><option value="sleeper">Sleeper</option><option value="mix">Mix of both</option></select></label>
 </div>
@@ -825,8 +848,6 @@ td select.st:hover,td select.rl:hover,td select.st:focus,td select.rl:focus{bord
     <div class="hint2" id="mkline"></div>
     <div class="hint2" id="replline"></div>
   </div>
-  <div class="sect-h">Top targets <span id="topsub"></span></div>
-  <div class="tops" id="tops"></div>
   <div class="sect-h">Everyone who helps <span id="tgsub"></span></div>
   <div class="tools">
     <div class="seg" id="tgmode"><button data-m="buy" class="on">Trade targets</button><button data-m="depth">Free agents</button><button data-m="sell">Sell-highs</button></div>
@@ -872,13 +893,16 @@ td select.st:hover,td select.rl:hover,td select.st:focus,td select.rl:focus{bord
           <option value="po">Playoff gain</option><option value="reg">Regular-season gain</option></select></div>
       <div class="fl"><div class="lab">My lineup</div><div class="opts" id="pkMeO"></div></div>
       <div class="fl"><div class="lab">Their answer</div><div class="opts" id="pkWillO"></div></div>
-      <div class="fl"><div class="lab">I get a</div><div class="opts" id="pkPosO"></div></div>
-      <div class="fl"><div class="lab">Deal type</div><div class="opts" id="pkKindO"></div></div>
+      <div class="fl"><div class="lab" title="A player at that position who would be in my lineup after the deal, not a throw-in">I get a starting</div><div class="opts" id="pkPosO"></div></div>
+      <div class="fl" id="pkKindFl"><div class="lab">Deal type</div><div class="opts" id="pkKindO"></div></div>
+      <div class="fl" id="pkLenFl" hidden><div class="lab">Chain length</div><div class="opts" id="pkLenO"></div></div>
       <div class="fl"><div class="lab">Trading with</div><div class="opts" id="pkTeamO"></div></div>
       <div class="fl"><div class="lab">Player or team</div><input type="search" id="pkQ" placeholder="Search"></div>
       <button class="b go" id="pkDone"></button>
     </aside>
     <div class="pkmain">
+      <div class="seg" id="pkmode"><button data-m="" class="on">Single trades</button><button data-m="chain">Chains of trades</button></div>
+      <div class="hint2" id="pkChainHint" hidden>Two or three separate trades, one after another, each with a different team. Every team is asked once and judged on its roster as it is today; the numbers are my lineup against today.</div>
       <div class="pkhead"><button class="b" id="pkFilt">Filters &amp; my players</button><span class="count" id="pkCount"></span><div class="chips" id="pkActive"></div></div>
       <div class="hint2" id="pkAsk" hidden></div>
       <div class="pkl" id="pkl"></div>
@@ -948,7 +972,7 @@ const SKILL = ["QB","RB","WR","TE"], ORDER = {QB:0,RB:1,WR:2,TE:3,K:4,DST:5}, VI
 const STARTN = {QB:12, RB:24, WR:24, TE:12, K:12, DST:12};
 const S = {view:"targets", tgMode:"buy", tgPos:"ALL", tgSrc:"", tgSort:{}, tgCols:"basic", wvCols:"basic", wvAll:false, wvSortK:{k:"bid", dir:-1},
            scope:"me", pos:"ALL", cols:"basic", q:"", sort:null, dir:-1, limit:40,
-           pkTeam:"", pkPos:"", pkSort:"gain", pkQ:"", pkFor:null, pkGive:[], wvTerm:"", wvMode:"", kdSortK:{k:"ros", dir:-1}, pkMe:"", pkWill:"maybe", pkKind:"", tgGet:false, ol:"", pkLimit:40, dealOpen:false, pvSide:"me",
+           pkTeam:"", pkPos:"", pkSort:"gain", pkQ:"", pkFor:null, pkGive:[], wvTerm:"", wvMode:"", kdSortK:{k:"ros", dir:-1}, pkMe:"", pkWill:"maybe", pkKind:"", tgGet:false, ol:"", pkLimit:40, pkMode:"", pkLen:"", dealOpen:false, pvSide:"me",
            three:false, wvPos:"ALL", wvSort:"bid", wvQ:"", wvLimit:30};
 // 2-team: give = mine to them, get = theirs to me. 3-team rotation: give = mine to team C,
 // via = team C's to the partner, get = the partner's to me
@@ -1170,7 +1194,12 @@ const GOALS = {
   safe:{k:"safe", wr:0.75, wp:1.75, tr:[-1, -1.5],    tp:[-0.5, -0.75], lab:"safely in",      say:"building for weeks 15–17"},
   out: {k:"out",  wr:0.5,  wp:1.75, tr:[-1.5, -2.5],  tp:[-0.5, -0.75], lab:"out of the top six", say:"playing weeks 15–17 to stay out of last"},
   mid: {k:"mid",  wr:1,    wp:1.5,  tr:[-0.5, -0.75], tp:[-0.5, -0.75], lab:"",               say:""},
+  // mine alone, when I switch "Playoffs only" on: the regular-season weeks left count for nothing
+  po:  {k:"po",   wr:0,    wp:1.75, tr:[-99, -99],    tp:[-0.5, -0.75], lab:"playoffs only",  say:"only weeks 15–17 count"},
 };
+let FOCUS = "";
+try { FOCUS = localStorage.getItem("trade.focus") || ""; } catch(e){}
+const poOnly = () => FOCUS === "po" && REG.length > 0 && PO.length > 0;
 let GOAL = {}, ODDS = {}, MYW = GOALS.mid;
 const goalOf = tid => GOAL[tid] || GOALS.mid;
 const DEN = g => ((g || MYW).wr * REG.length + (g || MYW).wp * PO.length) || 1;
@@ -1185,6 +1214,10 @@ function delta(before, after, g){
    projected lineup that week give or take 24 points (a normal fantasy week); ties in record
    go to points for. Seeded, so the odds don't flicker between loads. */
 function buildStandings(){
+  buildStandings0();
+  if(poOnly()){ GOAL[ME] = GOALS.po; MYW = GOALS.po; }
+}
+function buildStandings0(){
   GOAL = {}; ODDS = {}; MYW = GOALS.mid;
   const N = D.playoffTeams || 6, games = [];
   for(const wi of REG) for(const g of (D.sched || {})[D.weeks[wi]] || []) games.push([g[0], g[1], wi]);
@@ -1656,7 +1689,7 @@ function renderRuledOut(){
   $("rolist").innerHTML = out.length ? out.map(p => `<div class="roc">${img(p)}
       <div class="ron" data-pid="${p.id}"><b>${esc(p.n)}</b><span>${p.pos === "DST" ? "DEF" : p.pos} · ${p.tm} · ${p.t === ME ? "now on my team" : p.t ? esc(TEAMS[p.t].name) : "free agent"}</span></div>
       <button class="rox" data-no="${p.id}" aria-label="Bring ${esc(p.n)} back">Bring back</button></div>`).join("")
-    : `<div class="roe">Nobody yet. To rule a player out, tap <i>rule out</i> on a top-target card or <i>Rule him out</i> in his card. He'll be listed here.</div>`;
+    : `<div class="roe">Nobody yet. To rule a player out, open his card (tap his name or photo anywhere) and tap <i>Rule him out</i>. On a wide screen there is also a ✕ at the end of his row on Targets. He'll be listed here.</div>`;
 }
 function renderTeams(){
   renderRuledOut();
@@ -1893,7 +1926,7 @@ function ptagAvg(p, k, mini){
   if(mini) return c === "even" ? "" : `<span class="pt sm ${c}">${lab}${k === "po" ? " PO" : ""}</span>`;
   return `<span class="pt ${c}">${lab}</span><span class="olw">${p.pos}${r}${o ? ` · ${v <= -PT ? "behind" : v < PT ? "level with" : p.base > o.base ? "over" : "sharing weeks with"} ${esc(short(o))}` : ""}</span>`;
 }
-const lensUp = p => !!p.lens && (p.lens.reg >= PT || p.lens.po >= PT);
+const lensUp = p => !!p.lens && ((!poOnly() && p.lens.reg >= PT) || p.lens.po >= PT);
 
 /* ---- my needs: lineup rank overall and at each spot -----------------------------------------
    On Targets the position tiles are buttons: tap one to see only the players who fix it. */
@@ -1938,29 +1971,8 @@ function renderTiles(el, clickable){
    a likely or worth-asking answer. Then everyone who helps, in a table. Tapping a player opens
    the packages that would get him. */
 const gettable = id => BESTWILL[id] === "likely" || BESTWILL[id] === "maybe";
-function renderTops(){
-  let list = BUYS.filter(x => !kdPos(x.p)).sort((a,b) => b.grade - a.grade);
-  const checking = !!SEARCHING;
-  if(!checking) list = list.filter(x => gettable(x.p.id));
-  if(S.tgPos !== "ALL") list = list.filter(x => x.p.pos === S.tgPos);
-  list = list.slice(0, MQ.matches ? 4 : 6);
-  $("topsub").textContent = checking ? "checking which teams would deal…" : "the biggest upgrades for now and the playoffs that a team would deal — tap for packages";
-  if(!list.length){ $("tops").innerHTML = `<div class="chip">${checking ? "Checking…" : "No gettable upgrade at this spot right now"}</div>`; return; }
-  $("tops").innerHTML = list.map(x => {
-    const p = x.p, w = BESTWILL[p.id];
-    return `<button class="top1" data-id="${p.id}">
-      <div class="hd">${img(p)}<div class="who"><div class="nm" data-pid="${p.id}">${esc(p.n)}</div>
-        <div class="meta"><span class="pos ${p.pos}">${p.pos}</span>${hwTag(p)}<span>${p.tm}${p.prk ? " · " + p.pos + p.prk : ""}</span>${byeBadge(p)}${ownTag(p)}</div></div>${gradeCell(x.grade)}</div>
-      <div class="nums">${REG.length ? `<div><b class="${cls(signed(p, x.d, "reg"))}">${sgn(signed(p, x.d, "reg"))}</b><span>pts / wk</span></div>` : ""}${PO.length ? `<div><b class="${cls(signed(p, x.d, "po"))}">${sgn(signed(p, x.d, "po"))}</b><span>playoffs</span></div>` : ""}</div>
-      ${x.over ? (p.base > x.over.base ? `<div class="rp">replaces <b>${esc(short(x.over))}</b> ${f1(x.over.base)} → <b>${f1(p.base)}</b> a game</div>` : `<div class="rp">shares weeks with <b>${esc(short(x.over))}</b></div>`) : ""}
-      ${mkCell(p, true) + winCell(p, true) ? `<div class="tmr">${mkCell(p, true)}${winCell(p, true)}</div>` : ""}
-      <div class="ft">${w ? `<span class="will ${w}">${WORD[w]}</span>` : `<span class="dimn">checking deals…</span>`}<span class="rx" data-no="${p.id}" role="button" title="I can't get him: leave him out">rule out</span><span>Packages →</span></div>
-    </button>`;
-  }).join("");
-}
 function renderTargets(){
   renderTiles("ntiles", true);
-  renderTops();
   // scarcity, measured not assumed: a player's trade value is his points over what the waiver wire gives at HIS position
   /* Scarcity, measured not assumed. A player's trade value is his points over replacement:
      what he scores above the best free agent you could start at HIS position instead. The
@@ -1983,7 +1995,7 @@ function renderTargets(){
     const grp = k => D.teams.filter(t => t.id !== ME && goalOf(t.id).k === k).sort((a, b) => ODDS[b.id].inn - ODDS[a.id].inn).map(t => `${ab(t)} ${oddsPct(ODDS[t.id].inn)}`).join(", ");
     const race = grp("race"), safe = grp("safe"), out = grp("out");
     $("stline").innerHTML = !o || !g.lab ? "" :
-      `<b>Standings.</b> I'm ${me.w}-${me.l} and <b>${oddsPct(o.inn)}</b> to finish in the top six${o.bye >= 0.05 ? ` (${oddsPct(o.bye)} for a week-15 bye)` : ""}, so ${g.k === "race" ? "the regular-season weeks left count most for me" : "weeks 15–17 count most for me"}. Every team is judged on what it is playing for. ` +
+      `<b>Standings.</b> I'm ${me.w}-${me.l} and <b>${oddsPct(o.inn)}</b> to finish in the top six${o.bye >= 0.05 ? ` (${oddsPct(o.bye)} for a week-15 bye)` : ""}, ${g.k === "po" ? `and I have switched to <b>playoffs only</b>: weeks ${wkSpan(PO)} are all that count for me, weeks ${wkSpan(REG)} count for nothing` : `so ${g.k === "race" ? "the regular-season weeks left count most for me" : "weeks 15–17 count most for me"}`}. Every team is judged on what it is playing for. ` +
       (race ? `<b>In the race</b>, wins now matter most: ${race}. ` : "") + (safe ? `<b>Safely in</b>, building for weeks 15–17: ${safe}. ` : "") +
       (out ? `<b>Out of the top six</b>, playing weeks 15–17 to stay out of last, so they don't sell: ${out}.` : ""); }
   // the same three things in a line: where I stand, how long there is to deal, what a free agent is worth
@@ -1991,7 +2003,7 @@ function renderTargets(){
     const openW = D.weeks.filter(w => D.deadline && WT[w] && WT[w][1] + 4 * 3600e3 < D.deadline);
     const dl = D.deadline ? new Date(D.deadline).toLocaleDateString("en-US", {weekday:"short", month:"short", day:"numeric"}) : "";
     const f = [];
-    if(o && g.lab) f.push(`<span class="fact"><b>${me.w}-${me.l}</b> · <b>${oddsPct(o.inn)}</b> top six · ${g.k === "race" ? "wins now count most" : "weeks 15–17 count most"}</span>`);
+    if(o && g.lab) f.push(`<span class="fact"><b>${me.w}-${me.l}</b> · <b>${oddsPct(o.inn)}</b> top six · ${g.k === "po" ? `playoffs only: just weeks ${wkSpan(PO)} count` : g.k === "race" ? "wins now count most" : "weeks 15–17 count most"}</span>`);
     if(dl) f.push(`<span class="fact">Trade deadline <b>${dl}</b>${openW.length ? ` · wk${openW.length > 1 ? "s" : ""} ${wkList(openW)} left` : ""}</span>`);
     f.push(`<span class="fact">Waiver wire a game: ${SKILL.map(pos => `${pos} <b>${f1(REPL[pos])}</b>`).join(" · ")}</span>`);
     $("facts").innerHTML = f.join("") + `<button class="howb" id="howb" aria-expanded="${S.how ? "true" : "false"}">${S.how ? "Hide the explanation" : "How to read this"} <span>${S.how ? "▴" : "▾"}</span></button>`;
@@ -2060,13 +2072,24 @@ function renderTargets(){
 /* ---- packages: filters on the left, one card per deal on the right ---------------------------*/
 const PKF = {
   pkWill:{lab:"Their answer", opts:[["", "Any answer"], ["maybe", "Likely or worth asking"], ["likely", "Likely yes"]], test:(pk, v) => !v || WORST[pk.will] <= WORST[v]},
-  pkKind:{lab:"Deal type", opts:[["", "2- and 3-team"], ["2", "Two teams"], ["3", "Three teams"]], test:(pk, v) => !v || (v === "3") === pk.three},
-  pkPos:{lab:"I get a", opts:[["", "Any position"], ["QB", "QB"], ["RB", "RB"], ["WR", "WR"], ["TE", "TE"]], test:(pk, v) => !v || pk.get.some(id => P[id].pos === v)},
+  pkKind:{lab:"Deal type", opts:[["", "2- and 3-team"], ["2", "Two teams"], ["3", "Three teams"]], test:(pk, v) => !v || pk.chain || (v === "3") === pk.three},
+  pkLen:{lab:"Chain length", opts:[["", "2 or 3 trades"], ["2", "Two trades"], ["3", "Three trades"]], test:(pk, v) => !v || !pk.chain || pk.steps.length === +v},
+  // a player at the position who would be in my lineup after the deal (a starter or my flex), not a throw-in for the bench
+  pkPos:{lab:"I get a starting", opts:[["", "Any position"], ["QB", "QB"], ["RB", "RB"], ["WR", "WR"], ["TE", "TE"]], test:(pk, v) => !v || pk.get.some(id => P[id].pos === v && startsForMe(pk, id))},
   pkTeam:{lab:"Trading with", opts:null, test:(pk, v) => !v || pk.teams.includes(+v)},
   pkMe:{lab:"My lineup", opts:[["", "Gets better"], ["any", "Any, even if it costs me"]], test:(pk, v) => v === "any" || pk.me.score + (pk.h2hB || 0) > 0},
 };
+function startsForMe(pk, id){
+  if(!pk.st){
+    pk.st = {};
+    const wks = poOnly() ? PO : ALLW, n = {};
+    for(const wi of wks) for(const r of lineupWeek(pk.mineAfter, wi, true)) if(r.p) n[r.p.id] = (n[r.p.id] || 0) + 1;
+    for(const g of pk.get) pk.st[g] = wks.length > 0 && (n[g] || 0) * 2 >= wks.length;
+  }
+  return !!pk.st[id];
+}
 // the list Packages is showing: deals for a target, deals for the players I picked, or everything
-const curPK = () => (S.pkGive.length ? GIVEPK : S.pkFor && P[S.pkFor] ? FORPK : ALLPK);
+const curPK = () => (chainMode() ? CHAINPK || [] : S.pkGive.length ? GIVEPK : S.pkFor && P[S.pkFor] ? FORPK : ALLPK);
 /* Shopping my own players: every package where exactly the players I picked go out. Two teams
    (one or two of theirs back) and three-team rotations (mine to C, C to B, B to me). Unlike the
    main search it doesn't require the deal to help my lineup - I've decided to move them - but
@@ -2090,6 +2113,11 @@ function findForGive(mg){
 }
 function pkBase(){
   let list = curPK();
+  // chains for a target end with him on my roster; chains for players I picked send all of them away
+  if(chainMode()){
+    if(S.pkGive.length) list = list.filter(pk => S.pkGive.every(id => pk.give.includes(id)));
+    else if(S.pkFor && P[S.pkFor]) list = list.filter(pk => pk.get.includes(S.pkFor));
+  }
   if(S.pkQ){
     const q = S.pkQ.toLowerCase();
     list = list.filter(pk => (pk.teams.map(id => TEAMS[id].name + " " + TEAMS[id].abbrev).join(" ") + " " + pk.legs.flatMap(l => l.ids).map(id => P[id].n).join(" ")).toLowerCase().includes(q));
@@ -2119,7 +2147,8 @@ function askLine(p){
 }
 function renderPkSide(base){
   const opt = (k, v, label, n, extra) => `<button class="opt${String(S[k]) === v ? " on" : ""}" data-f="${k}" data-v="${v}">${extra || ""}<span class="tn">${label}</span><span class="n">${n}</span></button>`;
-  for(const k of ["pkMe", "pkWill", "pkKind", "pkPos"]){
+  $("pkKindFl").hidden = chainMode(); $("pkLenFl").hidden = !chainMode();
+  for(const k of ["pkMe", "pkWill", "pkKind", "pkLen", "pkPos"]){
     const pool = base.filter(pk => pkPass(pk, k));
     $(k + "O").innerHTML = PKF[k].opts.map(([v, label]) => opt(k, v, label, pool.filter(pk => PKF[k].test(pk, v)).length)).join("");
   }
@@ -2127,6 +2156,8 @@ function renderPkSide(base){
   const teams = D.teams.filter(t => t.id !== ME).map(t => ({t, n:pool.filter(pk => pk.teams.includes(t.id)).length})).sort((a,b) => b.n - a.n || a.t.name.localeCompare(b.t.name));
   $("pkTeamO").innerHTML = opt("pkTeam", "", "Every team", pool.length) + teams.map(({t, n}) => opt("pkTeam", String(t.id), esc(t.name), n, tlogo(t.id))).join("");
 }
+// my lineup's change, the two numbers on a card. With "Playoffs only" on, the per-week number is greyed: it no longer counts
+const meNums = me => `${REG.length ? `<div${poOnly() ? ' class="off" title="Not counted: Playoffs only is on"' : ""}><b class="${cls(me.reg)}">${sgn(me.reg)}</b><span>per wk</span></div>` : ""}${PO.length ? `<div><b class="${cls(me.po)}">${sgn(me.po)}</b><span>playoffs</span></div>` : ""}`;
 function renderPackages(){
   renderGivePicker();
   const forP = !S.pkGive.length && S.pkFor && P[S.pkFor];
@@ -2134,7 +2165,14 @@ function renderPackages(){
   $("pkAsk").hidden = !forP;
   if(forP) $("pkAsk").innerHTML = askLine(forP);
   if(forP) $("pkFor").innerHTML = `${img(forP)}<span class="tn">${esc(forP.n)}</span><span class="n">×</span>`;
-  if(!forP && !S.pkGive.length && SEARCHING){ $("pkl").innerHTML = `<div class="chip">${SEARCHING}</div>`; $("pkCount").textContent = ""; return; }
+  const chains = chainMode(), unit = chains ? "chain" : "package";
+  $("pkmode").querySelectorAll("button").forEach(b => b.classList.toggle("on", (b.dataset.m || "") === S.pkMode));
+  $("pkChainHint").hidden = !chains;
+  if(chains && CHAINPK === null){
+    if(!CHAINING) searchChains();
+    $("pkl").innerHTML = `<div class="chip">${CHAINING}</div>`; $("pkCount").textContent = ""; $("pkActive").innerHTML = ""; return;
+  }
+  if(!chains && !forP && !S.pkGive.length && SEARCHING){ $("pkl").innerHTML = `<div class="chip">${SEARCHING}</div>`; $("pkCount").textContent = ""; return; }
   const base = pkBase();
   renderPkSide(base);
   const src = curPK();
@@ -2144,26 +2182,47 @@ function renderPackages(){
   const by = {gain:x => x.pk.rank, raw:x => x.pk.me.score + (x.pk.h2hB || 0), po:x => x.pk.me.po, reg:x => x.pk.me.reg, will:x => tier(x) + x.pk.me.score}[S.pkSort] || (x => x.pk.rank);
   list.sort((a,b) => by(b) - by(a));
   const total = list.length;
-  $("pkDone").textContent = `Show ${plural(total, "package")}`;
-  $("pkCount").textContent = `${plural(total, "package")}${S.pkGive.length ? ` for ${S.pkGive.map(id => short(P[id])).join(" + ")}` : forP ? ` for ${forP.n}` : ""}`;
-  const act = [S.pkWill && PKF.pkWill.opts.find(o => o[0] === S.pkWill)[1], S.pkKind && PKF.pkKind.opts.find(o => o[0] === S.pkKind)[1], S.pkPos && "Getting a " + S.pkPos, S.pkMe && "Including deals that cost me", S.pkTeam && TEAMS[+S.pkTeam].name].filter(Boolean);
+  $("pkDone").textContent = `Show ${plural(total, unit)}`;
+  $("pkCount").textContent = `${plural(total, unit)}${S.pkGive.length ? ` for ${S.pkGive.map(id => short(P[id])).join(" + ")}` : forP ? ` for ${forP.n}` : ""}`;
+  const act = [S.pkWill && PKF.pkWill.opts.find(o => o[0] === S.pkWill)[1], !chains && S.pkKind && PKF.pkKind.opts.find(o => o[0] === S.pkKind)[1], chains && S.pkLen && PKF.pkLen.opts.find(o => o[0] === S.pkLen)[1], S.pkPos && "Getting a starting " + S.pkPos, S.pkMe && "Including deals that cost me", S.pkTeam && TEAMS[+S.pkTeam].name].filter(Boolean);
   $("pkActive").innerHTML = act.map(a => `<span class="chip b">${esc(a)}</span>`).join("");
-  if(!total){ $("pkl").innerHTML = `<div class="chip">${forP ? `Nothing for ${esc(forP.n)} makes my lineup better` : "No deal makes my lineup better"}${act.length ? " with these filters" : ""}</div>`; return; }
+  if(!total){ $("pkl").innerHTML = `<div class="chip">${chains ? (forP ? `No chain of trades ends with ${esc(forP.n)}` : "No chain of trades beats the single trades") : forP ? `Nothing for ${esc(forP.n)} makes my lineup better` : "No deal makes my lineup better"}${act.length ? " with these filters" : ""}</div>`; return; }
   list = list.slice(0, S.pkLimit);
-  const pr = id => { const p = P[id]; return `<div class="pr">${img(p)}<div class="who"><div class="nm" data-pid="${p.id}">${esc(p.n)}</div><div class="meta"><span class="pos ${p.pos}">${p.pos}</span>${hwTag(p)}<span>${p.tm}</span>${injBadge(p)}${roleBadge(p)}</div></div><span class="pts">${f1(p.ros)}</span></div>`; };
+  const pr = (id, pk, tag) => { const p = P[id], bench = pk && pk.get.includes(id) && SKILL.includes(p.pos) && !startsForMe(pk, id);
+    return `<div class="pr">${img(p)}<div class="who"><div class="nm" data-pid="${p.id}">${esc(p.n)}</div><div class="meta"><span class="pos ${p.pos}">${p.pos}</span>${hwTag(p)}<span>${p.tm}</span>${injBadge(p)}${roleBadge(p)}${bench ? `<span class="benchme" title="He would be in my starting lineup in fewer than half of the weeks that count">bench for me</span>` : ""}${tag || ""}</div></div><span class="pts">${f1(p.ros)}</span></div>`; };
   const who = id => (id === ME ? "Me" : `${tlogo(id)}${esc(TEAMS[id].abbrev || TEAMS[id].name)}`);
+  const run = d => `${REG.length ? `<b class="${cls(d.reg)}">${sgn(d.reg)}</b>/wk` : ""}${REG.length && PO.length ? " · " : ""}${PO.length ? `<b class="${cls(d.po)}">${sgn(d.po)}</b> PO` : ""}`;
+  const chainCard = (pk, i) => {
+    const n = pk.steps.length;
+    const title = pk.steps.map(st => `${tlogo(st.t)}<span class="x">${esc(TEAMS[st.t].abbrev || TEAMS[st.t].name)}</span>`).join(`<span class="then">then</span>`);
+    const body = pk.steps.map((st, k) => `<div class="chs"><div class="chh"><i>${k + 1}</i>${tlogo(st.t)}<b>${esc(TEAMS[st.t].name)}</b><span class="will ${st.s.will}">${WORD[st.s.will]}</span>
+        <span class="chrun" title="My lineup against today once this trade is done">${k < n - 1 ? "my lineup so far" : "my lineup at the end"}: ${run(pk.stepMe[k])}</span></div>
+      <div class="pkc-b"><div class="leg give"><div class="lh">I give<span class="lhn">proj / game</span></div>${st.give.map(id => pr(id, null, pk.flips[id] ? `<span class="flipt" title="I get him in trade ${pk.flips[id]} and send him on here">from trade ${pk.flips[id]}</span>` : "")).join("")}</div>
+        <div class="leg get"><div class="lh">I get<span class="lhn">proj / game</span></div>${st.get.map(id => pr(id, pk.get.includes(id) ? pk : null, pk.flips[id] ? `<span class="flipt" title="I send him on in a later trade">passing through</span>` : "")).join("")}</div></div></div>`).join("");
+    const them = pk.sides.map(s => `<span title="As that team sees it: its lineup on what its players have done">${esc(tName(s.id))}</span> <b class="${cls(s.them.reg)}">${sgn(s.them.reg)}</b>/wk${PO.length ? ` <b class="${cls(s.them.po)}">${sgn(s.them.po)}</b> PO` : ""}`).join(" &middot; ");
+    const why = pkChips(pk).slice(0, 4).map(c => `<span class="chip ${c[1]}">${esc(c[0])}</span>`).join("");
+    return `<div class="pkc chn" data-i="${i}">
+      <div class="pkc-h"><div class="pkc-t"><div class="tn">${title}</div>
+          <div class="sub2"><span class="will ${pk.will}" title="The least likely yes in the chain">${WORD[pk.will]}</span><span class="will three">${n} trades</span></div></div>
+        <div class="pkc-g">${meNums(pk.me)}</div></div>
+      ${body}
+      <div class="pkc-f">${why ? `<div class="chips">${why}</div>` : ""}<div class="them">Their lineups: ${them}</div>
+        <button class="b chgo" data-chain="${i}" title="Banks the earlier trade${n > 2 ? "s" : ""} so every roster here is as it would be, then opens the last one in the builder. Undo them from the bar at the top.">Bank trade ${n > 2 ? "1 and 2" : "1"}, then build trade ${n}</button></div>
+    </div>`;
+  };
   $("pkl").innerHTML = list.map(({pk, i}) => {
+    if(pk.chain) return chainCard(pk, i);
     const lead = TEAMS[pk.teams[0]];
     const title = pk.three ? pk.teams.map(id => `${tlogo(id)}<span class="x">${esc(TEAMS[id].abbrev || TEAMS[id].name)}</span>`).join(" + ") : `${tlogo(lead.id)}<span class="x">${esc(lead.name)}</span>`;
     const body = pk.three
-      ? `<div class="pkc-b three">${pk.legs.map(l => `<div class="leg${l.to === ME ? " get" : l.from === ME ? " give" : ""}"><div class="lh">${who(l.from)} → ${who(l.to)}<span class="lhn">proj / game</span></div>${l.ids.map(pr).join("")}</div>`).join("")}</div>`
-      : `<div class="pkc-b"><div class="leg give"><div class="lh">I give<span class="lhn">proj / game</span></div>${pk.give.map(pr).join("")}</div><div class="leg get"><div class="lh">I get<span class="lhn">proj / game</span></div>${pk.get.map(pr).join("")}</div></div>`;
+      ? `<div class="pkc-b three">${pk.legs.map(l => `<div class="leg${l.to === ME ? " get" : l.from === ME ? " give" : ""}"><div class="lh">${who(l.from)} → ${who(l.to)}<span class="lhn">proj / game</span></div>${l.ids.map(id => pr(id, pk)).join("")}</div>`).join("")}</div>`
+      : `<div class="pkc-b"><div class="leg give"><div class="lh">I give<span class="lhn">proj / game</span></div>${pk.give.map(id => pr(id)).join("")}</div><div class="leg get"><div class="lh">I get<span class="lhn">proj / game</span></div>${pk.get.map(id => pr(id, pk)).join("")}</div></div>`;
     const them = pk.sides.map(s => `<span title="As that team sees it: its lineup on what its players have done">${esc(tName(s.id))}</span> <b class="${cls(s.them.reg)}">${sgn(s.them.reg)}</b>/wk${PO.length ? ` <b class="${cls(s.them.po)}">${sgn(s.them.po)}</b> PO` : ""}`).join(" &middot; ");
     const why = pkChips(pk).slice(0, 4).map(c => `<span class="chip ${c[1]}">${esc(c[0])}</span>`).join("");
     return `<div class="pkc" data-i="${i}">
       <div class="pkc-h"><div class="pkc-t"><div class="tn">${title}</div>
           <div class="sub2"><span class="will ${pk.will}">${WORD[pk.will]}</span>${pk.three ? `<span class="will three">3-team</span>` : `<span class="rec">${lead.w}-${lead.l}</span>${goalTag(lead.id)}`}</div></div>
-        <div class="pkc-g">${REG.length ? `<div><b class="${cls(pk.me.reg)}">${sgn(pk.me.reg)}</b><span>per wk</span></div>` : ""}${PO.length ? `<div><b class="${cls(pk.me.po)}">${sgn(pk.me.po)}</b><span>playoffs</span></div>` : ""}</div></div>
+        <div class="pkc-g">${meNums(pk.me)}</div></div>
       ${body}
       <div class="pkc-f">${why ? `<div class="chips">${why}</div>` : ""}<div class="them">Their lineups: ${them}</div></div>
     </div>`;
@@ -2620,6 +2679,15 @@ function sideJudge0(tid, out, inn){
 /* A deal is a list of legs, {from, to, ids}. Two teams: me -> them, them -> me. Three teams is
    a rotation: me -> C, C -> B, B -> me. Every other team is judged on its own roster; the deal's
    answer is the worst of theirs. `quick` drops it early when it does nothing for me. */
+function h2hOf(sides, sent){
+  const h2h = [];
+  if(!poOnly()) for(const s of sides){
+    const ow = OPPW[s.id] || [];
+    if(!s.dT) s.dT = ow.map(wi => lineup(s.after, wi, true, false) - lineup(TEAMS[s.id].players, wi, true, false));   // this is the real lineup, on projections
+    ow.forEach((wi, n) => h2h.push({t:s.id, w:D.weeks[wi], dThem:s.dT[n], off:s.inn.filter(id => sent.includes(id) && P[id].eff[wi] === 0).map(id => ({id, bye:P[id].wk[wi].o === "BYE"}))}));
+  }
+  return h2h;
+}
 function judgeDeal(legs, quick){
   const io = {}, at = id => (io[id] = io[id] || {out:[], inn:[]});
   for(const l of legs){ at(l.from).out.push(...l.ids); at(l.to).inn.push(...l.ids); }
@@ -2638,12 +2706,7 @@ function judgeDeal(legs, quick){
   /* The weeks I PLAY a team in the deal: what the trade does to their lineup that week counts
      against me (or for me). A player I send them who is on bye or out that week helps them
      every week but the one that matters to me. */
-  const h2h = [];
-  for(const s of sides){
-    const ow = OPPW[s.id] || [];
-    if(!s.dT) s.dT = ow.map(wi => lineup(s.after, wi, true, false) - lineup(TEAMS[s.id].players, wi, true, false));   // this is the real lineup, on projections
-    ow.forEach((wi, n) => h2h.push({t:s.id, w:D.weeks[wi], dThem:s.dT[n], off:s.inn.filter(id => m.out.includes(id) && P[id].eff[wi] === 0).map(id => ({id, bye:P[id].wk[wi].o === "BYE"}))}));
-  }
+  const h2h = h2hOf(sides, m.out);
   const h2hB = -h2h.reduce((a, x) => a + x.dThem, 0);
   return {legs, sides, teams:sides.map(s => s.id), me, mineAfter, holesMe, dm, rm:rolesOf(mineAfter, true), will,
           give:m.out, get:m.inn, three:sides.length > 1, h2h, h2hB, rank:(me.score + h2hB) * WILLF[will]};
@@ -2748,7 +2811,8 @@ function packageTasks(only, out){
 function prune(list){
   const two = {}, three = {};
   const src = j => (j.three ? j.legs.find(l => l.to === ME).from : j.teams[0]);
-  const asGood = (k, j) => k && k !== j && WORST[k.will] <= WORST[j.will] && k.me.score >= j.me.score - 0.5;
+  const slack = Math.max(0.5, 0.35 * DEN());
+  const asGood = (k, j) => k && k !== j && WORST[k.will] <= WORST[j.will] && k.me.score >= j.me.score - slack;
   for(const j of list){
     const k = key2(src(j), j.give, j.get);
     if(!j.three){ two[k] = j; continue; }
@@ -2793,6 +2857,169 @@ function searchPackages(){
   };
   clearTimeout(pkTimer); pkTimer = setTimeout(step, 30);
 }
+/* ---- chains: two or three separate trades in a row, each with a different team ---------------
+   A chain is a list of steps {t, give, get}: an ordinary two-team trade with team t. Each team is
+   in a chain once, so nothing that happens before its turn touches its roster: it is judged by
+   sideJudge exactly as it would be today. My side is judged on what I hold at the END, so a first
+   trade that does little for me alone can still lead somewhere. Three kinds turn up:
+     stacked   two (or three) trades that each stand on their own and add up
+     enabled   the first trade makes the second one sensible (sell a receiver for a back, then
+               backfill the receiver)
+     flip      I get a player from B only to send him on to C, who wants him more than anything
+               I already have
+   Searched lazily (only when the Chains list is opened) and in slices, like the package search. */
+let CHAINPK = null, CHAINING = "", CHAINRUN = 0, chTimer;
+const legsOf = st => [{from:ME, to:st.t, ids:st.give.slice()}, {from:st.t, to:ME, ids:st.get.slice()}];
+function mkChain(steps){
+  const mine = TEAMS[ME].players, got = {}, flips = {}, stepMe = [];
+  let cur = mine.slice();
+  steps.forEach((st, k) => {
+    for(const id of st.give) if(got[id] != null) flips[id] = got[id];        // he came in an earlier trade
+    const o = new Set(st.give);
+    cur = cur.filter(id => !o.has(id)).concat(st.get);
+    for(const id of st.get) got[id] = k + 1;
+    stepMe.push(delta(W0[ME], worth(cur, true, true)));
+  });
+  const me = stepMe[stepMe.length - 1], mset = new Set(mine), cset = new Set(cur), sides = steps.map(st => st.s);
+  const will = sides.reduce((w, s) => (WORST[s.will] > WORST[w] ? s.will : w), "likely");
+  const h2h = h2hOf(sides, steps.flatMap(st => st.give)), h2hB = -h2h.reduce((a, x) => a + x.dThem, 0);
+  return {chain:true, steps, sides, teams:steps.map(st => st.t), me, stepMe, mineAfter:cur, rm:rolesOf(cur, true), will, three:false, flips,
+          give:mine.filter(id => !cset.has(id)), get:cur.filter(id => !mset.has(id)), legs:steps.flatMap(legsOf), h2h, h2hB,
+          // every team has to say yes, so the odds multiply; and each extra trade is one more thing that has to go right
+          rank:(me.score + h2hB) * sides.reduce((f, s) => f * WILLF[s.will], 1) * Math.pow(0.9, steps.length - 1)};
+}
+function chainTasks(res){
+  const tasks = [], me = TEAMS[ME], mine = me.players, mineT = tradeable(me), mySets = sets(mineT), others = D.teams.filter(t => t.id !== ME);
+  const nx = anyNeed() ? NEEDF : 1, STEP = 0.35 * DEN();       // each trade has to add about a third of a point a week
+  const gain = ids => delta(W0[ME], worth(ids, true, true)).score;
+  const minus = (ids, out) => { const o = new Set(out); return ids.filter(id => !o.has(id)); };
+  const ACC = [], byGet = {}, accKey = new Set(), found = [], seen = new Set();
+  const fkey = steps => steps.map(st => key2(st.t, st.give, st.get)).sort().join("&");
+  const keep = (steps, score) => { const k = fkey(steps); if(seen.has(k)) return; seen.add(k); found.push({steps, score, k}); };
+  // 1. every swap of my own players a team would say yes to, whether or not it helps me on its own
+  for(const T of others) tasks.push(() => {
+    for(const r of sets(tradeable(T))){
+      const rKeep = keepV(r), rTop = maxV(r);
+      for(const g of mySets){
+        if(sumV(g) * nx < 0.88 * rKeep || maxV(g) < 0.6 * rTop || holed(T.id, r, g)) continue;
+        const s = sideJudge(T.id, r, g);
+        if(s.will === "long") continue;
+        const a = {t:T.id, give:g, get:r, s, m:gain(minus(mine, g).concat(r))};
+        ACC.push(a); accKey.add(key2(T.id, g, r));
+        for(const x of r) (byGet[x] = byGet[x] || []).push(a);
+      }
+    }
+  });
+  tasks.push(() => {
+    // drop a swap when a smaller one with the same team (fewer players out, or fewer back) does as well: no throw-ins
+    const idx = new Map(ACC.map(a => [key2(a.t, a.give, a.get), a])), subs = a => (a.length === 2 ? [[a[0]], [a[1]], a] : [a]);
+    const lean = ACC.filter(j => { for(const g of subs(j.give)) for(const r of subs(j.get)){ const k = idx.get(key2(j.t, g, r));
+      if(k && k !== j && WORST[k.s.will] <= WORST[j.s.will] && k.m >= j.m - STEP) return false; } return true; });
+    ACC.length = 0; for(const a of lean) ACC.push(a);
+    for(const x of Object.keys(byGet)) delete byGet[x];
+    for(const a of ACC) for(const x of a.get) (byGet[x] = byGet[x] || []).push(a);
+    for(const x of Object.keys(byGet)) byGet[x].sort((a, b) => b.m - a.m);
+    // 2. the best first trades (they help me alone), each with every second trade that still fits
+    const per = {}, firsts = ACC.filter(a => a.m >= 1).sort((a, b) => b.m * WILLF[b.s.will] - a.m * WILLF[a.s.will])
+      .filter(a => (per[a.t] = (per[a.t] || 0) + 1) <= 5).slice(0, 40);
+    for(const a of firsts) tasks.push(() => {
+      const base = minus(mine, a.give).concat(a.get);
+      for(const b of ACC){
+        if(b.t === a.t || b.give.some(id => a.give.includes(id))) continue;
+        const sc = gain(minus(base, b.give).concat(b.get));
+        if(sc >= Math.max(a.m, b.m) + STEP) keep(a.m >= b.m ? [a, b] : [b, a], sc);
+      }
+    });
+    // 2b. flips: a player C would take for someone who helps me, got from his own team first
+    for(const C of others){
+      const pool = Object.keys(byGet).filter(x => P[x].t !== C.id);
+      for(const r2 of sets(tradeable(C))) tasks.push(() => {
+        if(gain(mine.concat(r2)) < 1) return;                         // even for free they wouldn't help my lineup
+        const rKeep = keepV(r2), rTop = maxV(r2);
+        for(const x of pool){
+          const vx = P[x].v;
+          for(const m of [null].concat(mineT)){
+            const vm = m ? P[m].v : 0, g2 = m ? [x, m] : [x];
+            if((vx + vm) * nx < 0.88 * rKeep || Math.max(vx, vm) < 0.6 * rTop || holed(C.id, r2, g2)) continue;
+            let s2 = null, n = 0;
+            for(const a of byGet[x]){
+              if(m && a.give.includes(m)) continue;
+              if(++n > 4) break;                                        // the four cheapest ways to get him
+              // if C would take some of those same players of mine directly, there is nothing to flip
+              if(sets(a.give.concat(m ? [m] : [])).some(sub => accKey.has(key2(C.id, sub, r2)))) continue;
+              const sc = gain(minus(mine, a.give.concat(g2)).concat(a.get.filter(id => id !== x), r2));
+              if(sc < 1 || sc < Math.max(0, a.m) + STEP) continue;
+              if(!s2) s2 = sideJudge(C.id, r2, g2);
+              if(s2.will === "long") break;
+              keep([a, {t:C.id, give:g2, get:r2, s:s2, m:-1e9}], sc);
+            }
+          }
+        }
+      });
+    }
+    // 3. a third trade on top of the best pairs
+    tasks.push(() => {
+      const pairs = found.slice().sort((a, b) => b.score - a.score).slice(0, 30);
+      for(const p of pairs) tasks.push(() => {
+        const used = new Set(p.steps.map(st => st.t)), gone = new Set(p.steps.flatMap(st => st.give));
+        let base = mine.slice();
+        for(const st of p.steps) base = minus(base, st.give).concat(st.get);
+        for(const b of ACC){
+          if(used.has(b.t) || b.give.some(id => gone.has(id))) continue;
+          const sc = gain(minus(base, b.give).concat(b.get));
+          if(sc >= Math.max(p.score, b.m) + STEP) keep(p.steps.concat([b]), sc);
+        }
+      });
+      // 4. judge the best of them in full; one chain per end result
+      tasks.push(() => {
+        // no throw-ins here either: a chain goes when the same chain with one trade made smaller does as well
+        const byKey = new Map(found.map(f => [f.k, f])), subs = a => (a.length === 2 ? [[a[0]], [a[1]], a] : [a]);
+        const lean = found.filter(f => {
+          for(let i = 0; i < f.steps.length; i++){ const st = f.steps[i];
+            for(const g of subs(st.give)) for(const r of subs(st.get)){
+              if(g === st.give && r === st.get) continue;
+              const k = byKey.get(fkey(f.steps.map((x, j) => (j === i ? {t:st.t, give:g, get:r} : x))));
+              if(k && k.score >= f.score - STEP && WORST[k.steps.find(x => x.t === st.t).s.will] <= WORST[st.s.will]) return false;
+            } }
+          return true; });
+        const net = new Map();
+        for(const f of lean.sort((a, b) => b.score - a.score).slice(0, 1500)){
+          const c = mkChain(f.steps), k = c.give.slice().sort().join() + ">" + c.get.slice().sort().join() + "|" + c.steps.length, o = net.get(k);
+          if(!o || c.rank > o.rank) net.set(k, c);
+        }
+        // and no one trade in more than six chains, so the list is different ideas and not one idea forty ways
+        const uses = {}, list = [];
+        for(const c of [...net.values()].sort((a, b) => b.rank - a.rank)){
+          const ks = c.steps.map(st => key2(st.t, st.give, st.get));
+          if(ks.some(k => (uses[k] || 0) >= 6)) continue;
+          for(const k of ks) uses[k] = (uses[k] || 0) + 1;
+          list.push(c);
+          if(list.length >= 300) break;
+        }
+        res.list = list;
+        res.stats = {acc:ACC.length, all:accKey.size, found:found.length, lean:lean.length};
+      });
+    });
+  });
+  return tasks;
+}
+function searchChains(){
+  const run = ++CHAINRUN, res = {}, tasks = chainTasks(res);
+  let done = 0;
+  CHAINPK = null; CHAINING = "Working out chains of trades…";
+  const show = () => { if(S.view === "packages" && chainMode()) $("pkl").innerHTML = `<div class="chip">${CHAINING}</div>`; };
+  const tick = () => {
+    if(run !== CHAINRUN) return;
+    const t0 = performance.now();
+    while(tasks.length && performance.now() - t0 < 25){ tasks.shift()(); done++; }
+    if(tasks.length){ CHAINING = `Working out chains of trades… ${Math.round(100 * done / (done + tasks.length))}%`; show(); chTimer = setTimeout(tick, 0); return; }
+    CHAINPK = res.list || []; CHAINSTATS = res.stats || null; CHAINING = "";
+    if(S.view === "packages" && chainMode()) renderPackages();
+  };
+  clearTimeout(chTimer); chTimer = setTimeout(tick, 30);
+}
+let CHAINSTATS = null;
+const chainMode = () => S.pkMode === "chain";
 // why a deal reads the way it does, as a few coloured words
 function pkChips(pk){
   const out = [], seen = new Set();
@@ -3324,7 +3551,7 @@ function show(v){
   document.querySelectorAll("#sub button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
   try { history.replaceState(null, "", "#" + v); } catch(e){}
 }
-function renderAll(){ recompute(); SEARCHING = "Searching every team…"; BESTWILL = {}; renderBank(); renderTargets(); renderTiles("tiles", false); renderRoster(); renderBuilder(); renderWaivers(); renderTeams(); searchPackages(); }
+function renderAll(){ recompute(); SEARCHING = "Searching every team…"; BESTWILL = {}; CHAINRUN++; CHAINPK = null; CHAINING = ""; renderBank(); renderTargets(); renderTiles("tiles", false); renderRoster(); renderBuilder(); renderWaivers(); renderTeams(); searchPackages(); }
 const pickSeg = (id, attr, fn) => ($(id).onclick = e => {
   const b = e.target.closest("button"); if(!b) return;
   $(id).querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
@@ -3334,6 +3561,9 @@ const pickSeg = (id, attr, fn) => ($(id).onclick = e => {
 function boot(d){
   D = d; P = d.players; ME = d.me;
   applySrc();
+  const syncPob = () => { const b = $("pob"); b.hidden = !(d.weeks.some(w => w < 15) && d.weeks.some(w => w >= 15)); b.setAttribute("aria-pressed", FOCUS === "po" ? "true" : "false"); };
+  syncPob();
+  $("pob").onclick = () => { FOCUS = FOCUS === "po" ? "" : "po"; try { localStorage.setItem("trade.focus", FOCUS); } catch(x){} syncPob(); renderAll(); if(S.view === "packages") renderPackages(); };
   d.teams.forEach(t => (TEAMS[t.id] = t));
   ORIG = Object.fromEntries(d.teams.map(t => [t.id, t.players.slice()]));
   for(const id of Object.keys(NOGO)) if(!P[id]) delete NOGO[id];
@@ -3431,7 +3661,7 @@ function boot(d){
   pickSeg("tgget", "g", v => { S.tgGet = !!v; renderTargets(); });
   // tap a target: every package that would get him, whatever the answer
   // every answer is listed, the likeliest first: the first card should be one I could actually send
-  const dealsFor = id => { S.pkGive = []; GIVEPK = []; S.pkFor = id; S.pkQ = ""; $("pkQ").value = ""; S.pkWill = ""; S.pkTeam = ""; S.pkPos = ""; S.pkKind = ""; S.pkLimit = 40; S.pkSort = "will"; $("pkSort").value = "will";
+  const dealsFor = id => { S.pkMode = ""; S.pkGive = []; GIVEPK = []; S.pkFor = id; S.pkQ = ""; $("pkQ").value = ""; S.pkWill = ""; S.pkTeam = ""; S.pkPos = ""; S.pkKind = ""; S.pkLimit = 40; S.pkSort = "will"; $("pkSort").value = "will";
     FORPK = findPackages(id); show("packages"); renderPackages(); $("v-packages").scrollTop = 0; };
   const shop = id => window.shopMine(id);
   window.toggleNogo = id => { if(NOGO[id]) delete NOGO[id]; else NOGO[id] = 1; saveNogo(); renderAll(); };
@@ -3455,9 +3685,6 @@ function boot(d){
     if(r.dataset.a === "build"){ open2(P[r.dataset.id].t, [], [r.dataset.id]); return; }
     (r.dataset.a === "shop" ? shop : dealsFor)(r.dataset.id);
   };
-  $("tops").onclick = e => {
-    const x = e.target.closest("[data-no]"); if(x){ toggleNogo(x.dataset.no); return; }
-    const b = e.target.closest(".top1"); if(b) dealsFor(b.dataset.id); };
   // tag a team as needing a position, or clear it
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-needpos]"); if(!b) return;
@@ -3522,13 +3749,23 @@ function boot(d){
     setGive(S.pkGive.includes(id) ? S.pkGive.filter(x => x !== id) : S.pkGive.concat([id]));
   });
   $("pkGiveClr").onclick = e => { e.stopPropagation(); setGive([]); };
-  window.shopMine = id => { show("packages"); setGive([id]); $("v-packages").scrollTop = 0; };
+  window.shopMine = id => { S.pkMode = ""; show("packages"); setGive([id]); $("v-packages").scrollTop = 0; };
   $("pkSort").onchange = e => pkf("pkSort", e.target.value);
   $("pkQ").oninput = e => pkf("pkQ", e.target.value.trim());
   $("pkFilt").onclick = () => $("pkwrap").classList.toggle("filt");
   $("pkDone").onclick = () => { $("pkwrap").classList.remove("filt"); $("v-packages").scrollTop = 0; };
+  pickSeg("pkmode", "m", v => { S.pkMode = v || ""; S.pkLimit = 40; renderPackages(); $("v-packages").scrollTop = 0; });
   $("pkl").onclick = e => {
     if(e.target.closest("#pkmore")){ S.pkLimit += 40; renderPackages(); return; }
+    const go = e.target.closest("[data-chain]");
+    if(go){
+      // bank every trade but the last, so the rosters are as they would be, and open the last in the builder
+      const pk = curPK()[+go.dataset.chain], last = pk.steps[pk.steps.length - 1];
+      for(const st of pk.steps.slice(0, -1)) BANK.push({legs:legsOf(st), at:Date.now()});
+      saveBank(); applyBank(); renderAll(); open2(last.t, last.give.slice(), last.get.slice());
+      return;
+    }
+    if(e.target.closest(".pkc.chn")) return;
     const c = e.target.closest(".pkc"); if(!c) return;
     const pk = curPK()[+c.dataset.i];
     openBuilder(pk.legs);
