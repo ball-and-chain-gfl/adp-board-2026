@@ -258,6 +258,26 @@ a *Bring back* button each, and *Bring all back*. His name or photo there opens 
 also be put back from his card (*Ruled out · undo*). In the builder he can still be picked by
 hand and carries a *ruled out* tag.
 
+**My own players: not for trade.** The same switch on one of MY players (*Not for trade* in his
+card) means I'm keeping him: `tradeable()` leaves him out for my side too, so he never goes out
+in a suggested package or chain and isn't listed as a sell-high. He's in the same list on Teams
+("mine · not for trade"), tagged *keep* in the Packages picker and *not for trade* in the builder,
+where he can still be picked by hand. Marking Swift on 12/1 took 1,283 packages to 1,047.
+
+### Reading "Lineup after the trade" in the builder
+
+The rows are the lineup AFTER the trade, always the best one those players can field (audited
+12/1 against a brute-force best lineup for every week, before and after: identical). A player who
+was already starting shows once, with *from FLEX* if he changed slot. A player new to the lineup is
+paired with whoever dropped out of it, and the ± on the row is one against the other, which is
+the whole change. When they play different positions (Jefferson in at WR, Burden slides to FLEX,
+Warren slides to RB, and it is Swift who is out) the one going out carries his position and
+*out*, and a line underneath says who moved where. Two things the display and the maths do
+differently, neither of which changes a trade's verdict because both sides get the same
+treatment: the maths never plays a back, receiver, tight end or quarterback below the waiver line
+(it counts the waiver number; the rows show the rostered player), and a kicker's bye week is 0 in
+the maths while the row says "waiver pickup".
+
 ### The lineup, week by week (Roster tab)
 
 Under the rank tiles: who starts in each slot (QB, RB, RB, WR, WR, TE, FLEX, K, DEF) in every

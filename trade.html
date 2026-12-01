@@ -581,7 +581,10 @@ td .chip{font-size:11px;padding:1px 7px}
 .lr .sl{font-size:10.5px;font-weight:800;letter-spacing:.4px;color:var(--dim)}
 .lr span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lr i{font-style:normal;color:var(--dim);font-size:12px;margin-left:3px;font-variant-numeric:tabular-nums}
-.lr .was{color:var(--dim);text-decoration:line-through}
+.lr .was{color:var(--dim)}
+.lr .was .ln,.lr .was > i{text-decoration:line-through}
+.lr .was .mv{text-transform:uppercase;letter-spacing:.3px}
+.lrnote{font-size:12px;color:var(--soft);line-height:1.45;padding:7px 9px;border-bottom:1px solid var(--line2);background:var(--panel2)}
 .lr .now{font-weight:700}
 .lr.same .now{font-weight:600;color:var(--soft)}
 .lr.up{background:var(--good2)}.lr.dn{background:var(--bad2)}
@@ -1110,7 +1113,7 @@ function fitsMyNeeds(pk){
 let NOGO = {};
 try { NOGO = JSON.parse(localStorage.getItem("trade.nogo") || "{}") || {}; } catch(e){}
 const saveNogo = () => { try { localStorage.setItem("trade.nogo", JSON.stringify(NOGO)); } catch(e){} };
-const nogoTag = p => (NOGO[p.id] && p.t !== ME ? `<span class="nogo">ruled out</span>` : "");
+const nogoTag = p => (NOGO[p.id] ? `<span class="nogo">${p.t === ME ? "not for trade" : "ruled out"}</span>` : "");
 /* My own lineup calls, for my players only: {r:"S"} always starts when he plays, {r:"B"} never
    starts for me, {r:"B", c:id} is a handcuff - benched unless that player is out that week,
    then he takes the spot. {r:"A"} = back to automatic. Kept in this browser (key trade.role).
@@ -1589,7 +1592,7 @@ function buildTargets(){
   for(const p of Object.values(P)){
     if(!(SKILL.includes(p.pos) || p.pos === "K" || p.pos === "DST") || p.g == null) continue;
     if(p.t === ME){
-      if(SKILL.includes(p.pos) && p.okp && p.mk >= MK && p.af >= 0.75) SELLS.push({p, grade:Math.round(99 * Math.min(1, p.mk / 4))});
+      if(SKILL.includes(p.pos) && p.okp && p.mk >= MK && p.af >= 0.75 && !NOGO[p.id]) SELLS.push({p, grade:Math.round(99 * Math.min(1, p.mk / 4))});
       continue;
     }
     if(NOGO[p.id] && p.t) continue;               // ruled out: I've said I can't get him
@@ -1720,11 +1723,11 @@ function needsHtml(teamId){ return Object.keys(STARTN).map(pos => needChip(teamI
    A chip shows its depth by the numbers until I say otherwise. */
 function renderRuledOut(){
   const out = Object.keys(NOGO).map(id => P[id]).filter(Boolean).sort((a, b) => (a.t === b.t ? b.base - a.base : (TEAMS[a.t] ? TEAMS[a.t].name : "~").localeCompare(TEAMS[b.t] ? TEAMS[b.t].name : "~")));
-  $("rocount").innerHTML = out.length ? `${plural(out.length, "player")} · left out of your targets and every package${out.length > 1 ? ` <button class="lnk2" id="roclr">Bring all back</button>` : ""}` : "";
+  $("rocount").innerHTML = out.length ? `${plural(out.length, "player")} · left out of every suggested trade${out.length > 1 ? ` <button class="lnk2" id="roclr">Bring all back</button>` : ""}` : "";
   $("rolist").innerHTML = out.length ? out.map(p => `<div class="roc">${img(p)}
-      <div class="ron" data-pid="${p.id}"><b>${esc(p.n)}</b><span>${p.pos === "DST" ? "DEF" : p.pos} · ${p.tm} · ${p.t === ME ? "now on my team" : p.t ? esc(TEAMS[p.t].name) : "free agent"}</span></div>
+      <div class="ron" data-pid="${p.id}"><b>${esc(p.n)}</b><span>${p.pos === "DST" ? "DEF" : p.pos} · ${p.tm} · ${p.t === ME ? "mine · not for trade" : p.t ? esc(TEAMS[p.t].name) : "free agent"}</span></div>
       <button class="rox" data-no="${p.id}" aria-label="Bring ${esc(p.n)} back">Bring back</button></div>`).join("")
-    : `<div class="roe">Nobody yet. To rule a player out, open his card (tap his name or photo anywhere) and tap <i>Rule him out</i>. On a wide screen there is also a ✕ at the end of his row on Targets. He'll be listed here.</div>`;
+    : `<div class="roe">Nobody yet. To rule a player out, open his card (tap his name or photo anywhere) and tap <i>Rule him out</i>. On a wide screen there is also a ✕ at the end of his row on Targets. He'll be listed here. One of my own players can be marked <i>Not for trade</i> from his card the same way.</div>`;
 }
 function renderMine(){
   const me = TEAMS[ME], txt = myNeedText();
@@ -2178,7 +2181,7 @@ const pkPass = (pk, except) => Object.keys(PKF).every(k => k === except || PKF[k
 // my players, to pick who I'm trading away
 function renderGivePicker(){
   const mine = TEAMS[ME].players.map(id => P[id]).filter(p => SKILL.includes(p.pos)).sort((a,b) => ORDER[a.pos] - ORDER[b.pos] || b.adj - a.adj);
-  $("pkGiveO").innerHTML = mine.map(p => `<button class="opt pick${S.pkGive.includes(p.id) ? " on" : ""}" data-give="${p.id}"><span class="ck"></span>${img(p)}<span class="tn">${esc(p.n)}</span><span class="pos ${p.pos}">${p.pos}</span></button>`).join("");
+  $("pkGiveO").innerHTML = mine.map(p => `<button class="opt pick${S.pkGive.includes(p.id) ? " on" : ""}" data-give="${p.id}"><span class="ck"></span>${img(p)}<span class="tn">${esc(p.n)}</span>${NOGO[p.id] ? `<span class="nogo" title="Marked not for trade: suggested trades leave him out">keep</span>` : ""}<span class="pos ${p.pos}">${p.pos}</span></button>`).join("");
   $("pkGiveClr").hidden = !S.pkGive.length;
 }
 /* What a team would need to give a player up, in the same terms the deals are judged on: about
@@ -2785,7 +2788,7 @@ function sets(ids){
   return out;
 }
 // nobody deals for the injured list: hurt players stay out of the search unless I asked for one
-const tradeable = (t, keep) => t.players.filter(id => id === keep || ((t.id === ME || !NOGO[id]) && SKILL.includes(P[id].pos) && P[id].base >= 5 && P[id].af >= 0.75 && (OV[id] || P[id].ep || !["O","IR","SUS","D"].includes(P[id].inj))));
+const tradeable = (t, keep) => t.players.filter(id => id === keep || (!NOGO[id] && SKILL.includes(P[id].pos) && P[id].base >= 5 && P[id].af >= 0.75 && (OV[id] || P[id].ep || !["O","IR","SUS","D"].includes(P[id].inj))));
 const sumV = ids => ids.reduce((s,id) => s + P[id].v, 0);
 /* Three-team deals for one pairing (what I send, what B sends me). Two shapes:
      rotation   everything of mine goes to C, C sends one player to B, B sends to me
@@ -3244,9 +3247,13 @@ function renderDeal(){
     if(!pvTeams.includes(S.pvSide === "me" ? ME : +S.pvSide)) S.pvSide = "me";
     const pid = S.pvSide === "me" ? ME : +S.pvSide, pvMine = pid === ME;
     const L0 = lineupOf(TEAMS[pid].players, pvMine), L1 = lineupOf(over[pid], pvMine);
-    /* Slot by slot. Inside each slot group (QB, RB, WR, TE, FLEX) anyone in it before and after
-       stays put; whoever came in is paired with whoever went out of THAT group. The two counts
-       always match, so a receiver can only ever appear in a WR or FLEX row. */
+    /* The lineup AFTER the trade, slot by slot, always the best one these players can field.
+       Anyone who was already starting shows once, with "from FLEX" if he changed slot. A player
+       new to the lineup is paired with the one who dropped out of it: one at his own position if
+       there is one, otherwise whoever did. That second case crosses positions (a receiver comes
+       in, the others slide over, and it is a back who ends up out), so the one going out carries
+       his position and "out", and a line underneath spells out who moved where. The +/- on the
+       row is the player in against the player out, which is the whole change to the lineup. */
     const cellP = (p, slot) => (p ? `${img(p)}${slot === "FLEX" || slot === "BN" ? `<em class="pos ${p.pos}">${p.pos}</em> ` : ""}<span class="ln" data-pid="${p.id}">${esc(short(p))}</span><i>${f1(p.adj)}</i>` : "empty");
     const grp = L => { const g = {}; for(const r of L.rows) (g[r.slot] = g[r.slot] || []).push(r.p); return g; };
     const G0 = grp(L0), G1 = grp(L1), sum = {};
@@ -3255,8 +3262,10 @@ function renderDeal(){
       const in0 = new Map(R0.filter(r => r.p).map(r => [r.p.id, r])), ids1 = new Set(R1.filter(r => r.p).map(r => r.p.id));
       const out = R0.filter(r => !r.p || !ids1.has(r.p.id));                  // left the lineup, or an empty slot before
       let html = "";
+      const crossed = [], moved = [];
       for(const r of R1){
         const was = r.p && in0.get(r.p.id);
+        if(was && was.slot !== r.slot) moved.push({p:r.p, from:was.slot, to:r.slot});
         if(was){ html += `<div class="lr same"><span class="sl">${r.slot}</span><span class="now" style="grid-column:span 2">${cell(r, r.slot)}${was.slot !== r.slot ? `<span class="mv">from ${was.slot}</span>` : ""}</span><b></b></div>`; continue; }
         let k = out.findIndex(x => x.p && r.p && x.p.pos === r.p.pos);
         if(k < 0) k = out.findIndex(x => x.slot === r.slot);
@@ -3264,7 +3273,13 @@ function renderDeal(){
         const b = out.splice(k, 1)[0] || null;
         if(!r.p && (!b || !b.p)){ html += `<div class="lr same"><span class="sl">${r.slot}</span><span class="now" style="grid-column:span 2">${cell(r, r.slot)}</span><b></b></div>`; continue; }
         const dv = v(r) - (b ? v(b) : 0);
-        html += `<div class="lr ${dv >= 0 ? "up" : "dn"}"><span class="sl">${r.slot}</span><span class="was">${cell(b, r.slot)}</span><span class="now">${cell(r, r.slot)}</span><b class="${cls(dv)}">${Math.abs(dv) > 0.05 ? sgn(dv) : ""}</b></div>`;
+        const cross = !!(b && b.p && r.p && b.p.pos !== r.p.pos);
+        if(cross) crossed.push({inn:r.p, out:b.p, slot:r.slot});
+        html += `<div class="lr ${dv >= 0 ? "up" : "dn"}"><span class="sl">${r.slot}</span><span class="was">${cell(b, cross ? "FLEX" : r.slot)}${cross ? `<span class="mv">out</span>` : ""}</span><span class="now">${cell(r, r.slot)}</span><b class="${cls(dv)}">${Math.abs(dv) > 0.05 ? sgn(dv) : ""}</b></div>`;
+      }
+      if(crossed.length){
+        const mv = moved.map(m => `${esc(short(m.p))} moves from ${m.from} to ${m.to}`);
+        html += `<div class="lrnote">${crossed.map(c => `<b>${esc(short(c.inn))}</b> comes in at ${c.slot}${mv.length ? "" : `, and <b>${esc(short(c.out))}</b> (${c.out.pos}) is the one out of the lineup`}`).join("; ")}${mv.length ? `, ${mv.join(" and ")}, and that leaves <b>${crossed.map(c => esc(short(c.out)) + " (" + c.out.pos + ")").join(" and ")}</b> out of the lineup` : ""}. The ± on that row is ${crossed.map(c => esc(short(c.inn)) + " against " + esc(short(c.out))).join(", ")}.</div>`;
       }
       return html;
     };
@@ -3576,7 +3591,7 @@ function playerCard(id){
   }
   const act = p.t && p.t !== ME && kdPos(p) ? `<button class="b go" data-card-act="build">Build a deal for him</button>`
     : p.t && p.t !== ME && skill ? `<button class="b go" data-card-act="deal">Packages to get him</button><button class="b${NOGO[p.id] ? " on" : ""}" data-card-act="nogo" title="I know I can't get him: leave him out of targets and packages">${NOGO[p.id] ? "Ruled out · undo" : "Rule him out"}</button>`
-    : p.t === ME && skill ? `<button class="b go" data-card-act="shop">Shop him</button>` : "";
+    : p.t === ME && skill ? `<button class="b go" data-card-act="shop">Shop him</button><button class="b${NOGO[p.id] ? " on" : ""}" data-card-act="nogo" title="I'm keeping him: leave him out of every suggested trade and chain">${NOGO[p.id] ? "Not for trade · undo" : "Not for trade"}</button>` : "";
   $("pcard").innerHTML = `<div class="mbox" role="dialog" aria-label="${esc(p.n)}">
     <button class="mclose" data-card-close aria-label="Close">×</button>
     <div class="pct">${img(p, "xl")}
