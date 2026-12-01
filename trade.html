@@ -103,6 +103,7 @@ button.b.sm{padding:5px 10px;font-size:12px}
 .needs{display:flex;flex-wrap:wrap;gap:5px}
 button.need{font:inherit;cursor:pointer}
 button.need:hover{box-shadow:0 0 0 1.5px #4b2e83 inset}
+.tiles .tile .k em.mine{background:#ede7f7;color:#4b2e83}
 .need.my{background:#ede7f7;color:#4b2e83;border-color:#4b2e83;font-weight:800}
 .need.no{background:#eceef0;color:#6b6f74;border-color:#b8bcc1;font-weight:700;border-style:dashed}
 .need i{font-style:normal;font-weight:600;opacity:.65;margin-left:5px}
@@ -117,6 +118,10 @@ button.need:hover{box-shadow:0 0 0 1.5px #4b2e83 inset}
 .rox{flex:none;font:inherit;font-size:12px;font-weight:700;color:var(--blue);background:none;border:1px solid var(--line);border-radius:6px;padding:6px 9px;cursor:pointer}
 .rox:hover{border-color:var(--blue)}
 .roe{grid-column:1/-1;font-size:12.5px;color:var(--soft);line-height:1.45}
+#mnhd{margin-top:14px}
+#mngrid{margin-bottom:6px}
+.tmc.mine{border-color:#4b2e83;box-shadow:0 0 0 1px #4b2e83 inset}
+.tmc.mine .tmd{color:#4b2e83;white-space:normal;text-align:right}
 /* the Teams tab */
 .tmline{font-size:12.5px;color:var(--soft);line-height:1.45;margin:0 0 12px;flex:none}
 .tmgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px;flex:none}
@@ -893,6 +898,7 @@ td select.st:hover,td select.rl:hover,td select.st:focus,td select.rl:focus{bord
       <div class="fl"><div class="lab">Sort by</div>
         <select id="pkSort"><option value="gain">Best for me</option><option value="will">Likeliest first</option><option value="raw">Biggest gain, any answer</option>
           <option value="po">Playoff gain</option><option value="reg">Regular-season gain</option></select></div>
+      <div class="fl" id="pkMineFl" hidden><div class="lab" id="pkMineLab">What I need</div><div class="opts" id="pkMineO"></div></div>
       <div class="fl"><div class="lab">My lineup</div><div class="opts" id="pkMeO"></div></div>
       <div class="fl"><div class="lab">Their answer</div><div class="opts" id="pkWillO"></div></div>
       <div class="fl"><div class="lab" title="A player at that position who would be in my lineup after the deal, not a throw-in">I get a starting</div><div class="opts" id="pkPosO"></div></div>
@@ -937,6 +943,9 @@ td select.st:hover,td select.rl:hover,td select.st:focus,td select.rl:focus{bord
 </section>
 
 <section class="view" id="v-teams" hidden>
+  <div class="sect-h" id="mnhd">What I need <span>tap a position: <b>need</b> → <b>don't need</b> → back to the numbers</span></div>
+  <div class="tmline" id="mnline"></div>
+  <div class="tmgrid" id="mngrid"></div>
   <div class="sect-h" id="rohd">Players I've ruled out <span id="rocount"></span></div>
   <div class="rolist" id="rolist"></div>
   <div class="sect-h">What each team needs <span>tap a position to tell the trade tool what you know: <b>needs</b> → <b>doesn't need</b> → back to the numbers</span></div>
@@ -974,7 +983,7 @@ const SKILL = ["QB","RB","WR","TE"], ORDER = {QB:0,RB:1,WR:2,TE:3,K:4,DST:5}, VI
 const STARTN = {QB:12, RB:24, WR:24, TE:12, K:12, DST:12};
 const S = {view:"targets", tgMode:"buy", tgPos:"ALL", tgSrc:"", tgSort:{}, tgCols:"basic", wvCols:"basic", wvAll:false, wvSortK:{k:"bid", dir:-1},
            scope:"me", pos:"ALL", cols:"basic", q:"", sort:null, dir:-1, limit:40,
-           pkTeam:"", pkPos:"", pkSort:"gain", pkQ:"", pkFor:null, pkGive:[], wvTerm:"", wvMode:"", kdSortK:{k:"ros", dir:-1}, pkMe:"", pkWill:"maybe", pkKind:"", tgGet:false, ol:"", pkLimit:40, pkMode:"", pkLen:"", dealOpen:false, pvSide:"me",
+           pkTeam:"", pkPos:"", pkSort:"gain", pkQ:"", pkFor:null, pkGive:[], wvTerm:"", wvMode:"", kdSortK:{k:"ros", dir:-1}, pkMe:"", pkWill:"maybe", pkKind:"", tgGet:false, ol:"", pkLimit:40, pkMode:"", pkLen:"", pkMine:"", dealOpen:false, pvSide:"me",
            three:false, wvPos:"ALL", wvSort:"bid", wvQ:"", wvLimit:30};
 // 2-team: give = mine to them, get = theirs to me. 3-team rotation: give = mine to team C,
 // via = team C's to the partner, get = the partner's to me
@@ -1077,7 +1086,27 @@ function cycleNeed(t, pos){
   saveNeed();
 }
 const NEEDF = 1.15;
-const anyNeed = () => Object.values(NEED).some(o => Object.values(o).some(v => v === 1));
+const anyNeed = () => Object.keys(NEED).some(t => +t !== ME && Object.values(NEED[t]).some(v => v === 1));
+/* My own team's tags. NEED[ME] uses the same store and the same taps as every other team, but it
+   works on what I am SHOWN, not on how a team answers:
+     needs         a trade has to bring a player there who would start for me, and can't take one
+                   of mine there without one coming back; Targets (All) lists only those positions
+     doesn't need  nobody at that position is a target, and a trade is dropped when every starter
+                   it brings me plays there (a like-for-like upgrade at a spot I've called set)
+   A player I tapped on Targets is exempt: asking for him by name beats the tags. */
+const myNeeds = () => Object.keys(NEED[ME] || {}).filter(p => NEED[ME][p] === 1), myNos = () => Object.keys(NEED[ME] || {}).filter(p => NEED[ME][p] === -1);
+const posLab = pos => (pos === "DST" ? "DEF" : pos);
+const myNeedText = () => [myNeeds().length ? "need " + myNeeds().map(posLab).join(", ") : "", myNos().length ? "no " + myNos().map(posLab).join(", ") : ""].filter(Boolean).join(" · ");
+function fitsMyNeeds(pk){
+  const need = myNeeds(), no = myNos();
+  if(!need.length && !no.length) return true;
+  const st = pk.get.filter(id => startsForMe(pk, id));
+  if(need.length){
+    if(!st.some(id => need.includes(P[id].pos))) return false;
+    for(const pos of need) if(pk.give.some(id => P[id].pos === pos) && !st.some(id => P[id].pos === pos)) return false;
+  }
+  return !(no.length && st.length && st.every(id => no.includes(P[id].pos)));
+}
 let NOGO = {};
 try { NOGO = JSON.parse(localStorage.getItem("trade.nogo") || "{}") || {}; } catch(e){}
 const saveNogo = () => { try { localStorage.setItem("trade.nogo", JSON.stringify(NOGO)); } catch(e){} };
@@ -1676,8 +1705,12 @@ function stSel(p){
 // short / set / deep at each position, by how many startable players a team holds
 function needChip(teamId, pos, big){
   const c = DEPTH[teamId][pos], n = spots(pos) || 1, lab = pos === "DST" ? "DEF" : pos, depth = c < n ? "short" : c > n ? "deep" : "set";
-  if(teamId === ME) return `<span class="need ${c < n ? "r" : c > n ? "g" : ""}" title="${c} startable for ${plural(n, "spot")}">${lab} ${depth}</span>`;
   const at = `data-needpos="${pos}" data-needteam="${teamId}"`;
+  if(teamId === ME){
+    if(wants(ME, pos)) return `<button class="need my" ${at} title="I've said I need a ${lab}. Tap: don't need">${lab} · need</button>`;
+    if(spurns(ME, pos)) return `<button class="need no" ${at} title="I've said I don't need a ${lab}. Tap: back to the numbers">${lab} · don't need</button>`;
+    return `<button class="need ${c < n ? "r" : c > n ? "g" : ""}" ${at} title="By the numbers: ${c} startable for ${plural(n, "spot")}. Tap if I need a ${lab}">${lab} ${depth}${big ? `<i>${c} of ${n}</i>` : ""}</button>`;
+  }
   if(wants(teamId, pos)) return `<button class="need my" ${at} title="You've said they need a ${lab}. Tap: doesn't need">${lab} · needs</button>`;
   if(spurns(teamId, pos)) return `<button class="need no" ${at} title="You've said they don't need a ${lab}. Tap: back to the numbers">${lab} · doesn't need</button>`;
   return `<button class="need ${c < n ? "r" : c > n ? "g" : ""}" ${at} title="By the numbers: ${c} startable for ${plural(n, "spot")}. Tap if you know they need a ${lab}">${lab} ${depth}${big ? `<i>${c} of ${n}</i>` : ""}</button>`;
@@ -1693,10 +1726,18 @@ function renderRuledOut(){
       <button class="rox" data-no="${p.id}" aria-label="Bring ${esc(p.n)} back">Bring back</button></div>`).join("")
     : `<div class="roe">Nobody yet. To rule a player out, open his card (tap his name or photo anywhere) and tap <i>Rule him out</i>. On a wide screen there is also a ✕ at the end of his row on Targets. He'll be listed here.</div>`;
 }
+function renderMine(){
+  const me = TEAMS[ME], txt = myNeedText();
+  $("mnline").innerHTML = `<b>Need</b>: the targets and trades I'm shown are the ones that bring a player there who would <b>start for me</b>, and none that take one of mine there without one coming back. <b>Don't need</b>: nobody there is a target, and no trade whose only starter coming back plays there. A player I tap by name is always shown.`;
+  $("mngrid").innerHTML = `<div class="tmc mine">
+      <div class="tmh">${tlogo(ME)}<div class="tmn"><b>${esc(me.name)}</b><span>${me.w}-${me.l}${goalTag(ME)}</span></div><span class="tmd">${txt ? esc(txt) : "going by the numbers"}</span></div>
+      <div class="needs">${Object.keys(STARTN).map(pos => needChip(ME, pos, true)).join("")}</div></div>`;
+}
 function renderTeams(){
+  renderMine();
   renderRuledOut();
   const others = D.teams.filter(t => t.id !== ME).sort((a, b) => (b.w - a.w) || (b.pf - a.pf));
-  const n = Object.values(NEED).reduce((s, o) => s + Object.keys(o).length, 0);
+  const n = Object.keys(NEED).filter(t => +t !== ME).reduce((s, t) => s + Object.keys(NEED[t]).length, 0);
   $("tmline").innerHTML = `<b>Needs</b> makes a team count a player you send at that position as a starter and pay a bit more for him, and it won't give up its own there without getting one back. <b>Doesn't need</b> makes a player there worth little to it, and it'll part with one there more easily. Packages and the builder follow both.${n ? ` <button class="lnk2" id="tmclr">Clear all ${n}</button>` : ""}`;
   const deals = id => curPK().filter(pk => pk.teams.includes(id) && pk.will !== "long").length;
   $("tmgrid").innerHTML = others.map(t => `<div class="tmc">
@@ -1939,7 +1980,7 @@ function renderTiles(el, clickable){
     const cnt = clickable && pos ? BUYS.filter(x => x.p.pos === pos).length : 0;
     const tone = rank <= 4 ? "g" : rank >= 9 ? "r" : "";
     return `<${tag} class="tile ${tone}${clickable && pos && S.tgPos === pos ? " on" : ""}"${tag === "button" ? ` data-pos="${pos}"` : ""}>
-    <div class="k"><span>${k}</span>${word ? `<em>${rank <= 4 ? "Strength" : rank >= 9 ? "Need" : "Solid"}</em>` : ""}</div>
+    <div class="k"><span>${k}</span>${word ? `<em${pos && (wants(ME, pos) || spurns(ME, pos)) ? ' class="mine" title="My own call, set on Teams"' : ""}>${pos && wants(ME, pos) ? "My need" : pos && spurns(ME, pos) ? "Don't need" : rank <= 4 ? "Strength" : rank >= 9 ? "Need" : "Solid"}</em>` : ""}</div>
     <div class="v"><b class="rkn ${tone}">${ord(rank)}</b><small>of ${n}</small><span class="seeall" data-board="${key || pos}">see all ›</span></div>
     <div class="strip">${Array.from({length:n}, (_, i) => `<i${i + 1 === rank ? ' class="me"' : ""}></i>`).join("")}</div>
     <div class="tps">${s}</div><div class="s2">${s2}</div>${clickable && pos ? `<div class="s3">${cnt ? plural(cnt, "upgrade") + " →" : "no upgrade out there"}</div>` : ""}</${tag}>`;
@@ -2014,12 +2055,15 @@ function renderTargets(){
   let list = (mode === "buy" ? BUYS : mode === "sell" ? SELLS : DEPTHS).slice();
   if(S.tgPos !== "ALL") list = list.filter(x => x.p.pos === S.tgPos);
   if(mode === "buy" && S.tgPos === "ALL") list = list.filter(x => !kdPos(x.p) || x.fit >= 0.25);   // in All, only the ones that help
+  // what I've said I need: All is narrowed to it (a position button still shows that position whatever I've said)
+  const mineOn = mode !== "sell" && S.tgPos === "ALL" && (myNeeds().length || myNos().length);
+  if(mineOn){ const need = myNeeds(), no = myNos(); list = list.filter(x => (need.length ? need.includes(x.p.pos) : true) && !no.includes(x.p.pos)); }
   if(mode === "buy" && S.tgSrc) list = list.filter(x => x.p.t === +S.tgSrc);
   if(mode === "buy" && S.tgGet) list = list.filter(x => gettable(x.p.id));
   if(mode === "depth") list = list.filter(x => x.fit > 0.05 || S.tgPos !== "ALL");
   $("tgsrc").hidden = mode !== "buy"; $("tgget").hidden = mode !== "buy";
   $("tgcount").textContent = plural(list.length, "player");
-  $("tgsub").textContent = mode === "buy" ? "every player who'd start for me over one of mine, and by how much — tap a row for packages"
+  $("tgsub").textContent = mineOn ? `only what I've said I need (${myNeedText()}) — change it on Teams, or tap a position to see it anyway` : mode === "buy" ? "every player who'd start for me over one of mine, and by how much — tap a row for packages"
     : mode === "sell" ? "my players the league prices above what they project: sell on what they've done — tap to shop them" : "free agents who would add something";
   if(!list.length){
     $("tgscroll").innerHTML = `<div class="chip" style="margin:12px">${mode === "buy" ? "Nobody healthy on another roster would make my lineup better" : mode === "sell" ? "None of my players is priced above what he projects right now" : "No free agent would make my lineup better"}</div>`;
@@ -2081,6 +2125,8 @@ const PKF = {
   // a player at the position who would be in my lineup after the deal (a starter or my flex), not a throw-in for the bench
   pkPos:{lab:"I get a starting", opts:[["", "Any position"], ["QB", "QB"], ["RB", "RB"], ["WR", "WR"], ["TE", "TE"]], test:(pk, v) => !v || pk.get.some(id => P[id].pos === v && startsForMe(pk, id))},
   pkTeam:{lab:"Trading with", opts:null, test:(pk, v) => !v || pk.teams.includes(+v)},
+  // what I've said I need (set on Teams). Not applied to a target I tapped: asking for him by name wins
+  pkMine:{lab:"What I need", opts:[["", "Only what I need"], ["off", "Everything"]], test:(pk, v) => v === "off" || (!chainMode() && !S.pkGive.length && S.pkFor && P[S.pkFor]) || fitsMyNeeds(pk)},
   pkMe:{lab:"My lineup", opts:[["", "Gets better"], ["any", "Any, even if it costs me"]], test:(pk, v) => v === "any" || pk.me.score + (pk.h2hB || 0) > 0},
 };
 function startsForMe(pk, id){
@@ -2152,7 +2198,10 @@ function askLine(p){
 function renderPkSide(base){
   const opt = (k, v, label, n, extra) => `<button class="opt${String(S[k]) === v ? " on" : ""}" data-f="${k}" data-v="${v}">${extra || ""}<span class="tn">${label}</span><span class="n">${n}</span></button>`;
   $("pkKindFl").hidden = chainMode(); $("pkLenFl").hidden = !chainMode();
-  for(const k of ["pkMe", "pkWill", "pkKind", "pkLen", "pkPos"]){
+  const mineTags = myNeedText(), forT = !chainMode() && !S.pkGive.length && S.pkFor && P[S.pkFor];
+  $("pkMineFl").hidden = !mineTags || !!forT;
+  $("pkMineLab").textContent = "My call: " + mineTags;
+  for(const k of ["pkMine", "pkMe", "pkWill", "pkKind", "pkLen", "pkPos"]){
     const pool = base.filter(pk => pkPass(pk, k));
     $(k + "O").innerHTML = PKF[k].opts.filter(([v]) => v !== "chain" || S.pkKind === "chain" || base.some(pk => pk.chain)).map(([v, label]) => opt(k, v, label, pool.filter(pk => PKF[k].test(pk, v)).length)).join("");
   }
@@ -2203,7 +2252,7 @@ function renderPackages(){
   const nCh = forP && !chains ? list.filter(x => x.pk.chain).length : 0;
   const fch = forP && !chains && FORCHING ? `<div class="chip" id="pkFch" style="grid-column:1/-1">${FORCHING}</div>` : "";
   $("pkCount").textContent = `${perTeam ? "Best trade with " + plural(total, "team") : nCh ? plural(total - nCh, "package") + " and " + plural(nCh, "chain") : plural(total, unit)}${S.pkGive.length ? ` for ${S.pkGive.map(id => short(P[id])).join(" + ")}` : forP ? ` for ${forP.n}` : ""}`;
-  const act = [S.pkWill && PKF.pkWill.opts.find(o => o[0] === S.pkWill)[1], !chains && S.pkKind && PKF.pkKind.opts.find(o => o[0] === S.pkKind)[1], chains && S.pkLen && PKF.pkLen.opts.find(o => o[0] === S.pkLen)[1], S.pkPos && "Getting a starting " + S.pkPos, S.pkMe && "Including deals that cost me", S.pkTeam && TEAMS[+S.pkTeam].name].filter(Boolean);
+  const act = [!forP && myNeedText() && (S.pkMine === "off" ? "Ignoring my call (" + myNeedText() + ")" : "My call: " + myNeedText()), S.pkWill && PKF.pkWill.opts.find(o => o[0] === S.pkWill)[1], !chains && S.pkKind && PKF.pkKind.opts.find(o => o[0] === S.pkKind)[1], chains && S.pkLen && PKF.pkLen.opts.find(o => o[0] === S.pkLen)[1], S.pkPos && "Getting a starting " + S.pkPos, S.pkMe && "Including deals that cost me", S.pkTeam && TEAMS[+S.pkTeam].name].filter(Boolean);
   $("pkActive").innerHTML = act.map(a => `<span class="chip b">${esc(a)}</span>`).join("");
   if(!total){ $("pkl").innerHTML = `<div class="chip">${chains ? (forP ? `No chain of trades ends with ${esc(forP.n)}` : "No chain of trades beats the single trades") : forP ? `Nothing for ${esc(forP.n)} makes my lineup better` : "No deal makes my lineup better"}${act.length ? " with these filters" : ""}</div>` + fch; return; }
   list = list.slice(0, perTeam ? 99 : S.pkLimit);
@@ -3094,6 +3143,7 @@ function pkChips(pk){
     for(const id of s.out){ const pos = P[id].pos; if(DEPP[s.id][pos] > spots(pos)) add(`${ab} deep at ${pos}`, "g"); }
   }
   const lead = [];
+  for(const id of pk.get) if(wants(ME, P[id].pos) && startsForMe(pk, id)) lead.push([`Fills my ${posLab(P[id].pos)} need`, "g"]);
   for(const x of pk.h2h || []){
     const ab = tName(x.t);
     if(x.off.length) lead.push([`${x.off.map(o => short(P[o.id])).join(", ")} ${x.off.every(o => o.bye) ? "on bye" : "out"} wk ${x.w}, when I play ${ab}`, "g"]);
@@ -3744,7 +3794,7 @@ function boot(d){
     const x = e.target.closest("#rolist [data-no]"); if(x){ toggleNogo(x.dataset.no); return; }
     if(e.target.closest("#roclr")){ NOGO = {}; saveNogo(); renderAll(); }
   });
-  $("tmline").addEventListener("click", e => { if(e.target.closest("#tmclr")){ NEED = {}; saveNeed(); renderAll(); } });
+  $("tmline").addEventListener("click", e => { if(e.target.closest("#tmclr")){ NEED = NEED[ME] ? {[ME]:NEED[ME]} : {}; saveNeed(); renderAll(); } });
   $("src").onchange = e => { SRC = e.target.value; try { localStorage.setItem("trade.src", SRC); } catch(x){} applySrc(); renderAll(); if(S.view === "packages") renderPackages(); };
   // banked trades: undo one, undo all, or go and look at them
   document.addEventListener("click", e => {

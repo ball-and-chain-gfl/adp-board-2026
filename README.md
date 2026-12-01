@@ -225,6 +225,29 @@ Package cards and the builder say so ("SW needs a RB (your tag)", "SW doesn't ne
 tag)"). On 11/13, tagging every team as not needing a WR took the packages from 1,182 to 1,122;
 needing one took them to 1,307.
 
+### What I need (my own team's tags)
+
+The Teams tab opens with **What I need**: my own team's card with the same position chips and the
+same taps as every other team (by the numbers → **need** → **don't need**), stored in the same
+place (`NEED[ME]`). The chips under my side of the builder cycle too. Unlike another team's tags,
+mine don't change how anyone answers: they decide what I'm **shown** (`fitsMyNeeds`, `myNeeds`,
+`myNos`).
+
+- **Need**: a trade has to bring a player at a needed position who would start for me
+  (`startsForMe`), and can't take one of mine there without one coming back. Targets (*All*)
+  lists only the needed positions, and the position's tile reads *My need*. Cards that do it say
+  "Fills my WR need".
+- **Don't need**: nobody at that position is a target (in *All*), and a trade is dropped when
+  every starter it brings me plays there (a like-for-like upgrade at a spot I've called set). The
+  tile reads *Don't need*.
+- It applies to single trades, chains and Best per team. Packages shows a *My call: need WR · no
+  RB* chip and a filter to see **Everything** anyway; a position button on Targets shows that
+  position whatever I've said; and a player I tap by name is exempt.
+- "Clear all" under the other teams leaves my own tags alone.
+
+On 12/1 "need WR" took 149 default packages to 53 and 288 chains to 245; "don't need RB" removed
+the 30 packages whose only starter coming back was a back.
+
 ### Ruling players out
 
 A player I know I can't get can be **ruled out**: the ✕ at the end of his row on Targets,
