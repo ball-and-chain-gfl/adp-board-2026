@@ -318,6 +318,22 @@ and at the end, and a button, *Bank trade 1, then build trade 2*: it banks the e
 builder. The usual filters apply (their answer = the least likely yes, a starting position, a
 team, chain length), and a target or my picked players narrow the chains the same way.
 
+**Chains for one target.** Tapping a player on Targets opens everything that gets him in ONE
+list: his packages and his chains (`searchChainsFor` → `chainTasks(res, only)`, under a second).
+Every chain ends with him on my roster, and the other trade has to have something to do with
+him: the trade for him doesn't stand on its own, or the other trade backfills a position I gave
+up for him (a trade for him plus an unrelated good trade is two ideas, not a chain for him).
+Likeliest first, a single trade before a chain at the same answer. The count reads "77 packages
+and 60 chains for Ja'Marr Chase"; *Deal type* gains a *Chains of trades* option there; the
+Single / Chains / Best per team switch is hidden while a target is open.
+
+### Best per team (Packages → *Best per team*)
+
+One card a team: the best two-team trade with each, "best" being whatever *Sort by* says (by
+default the gain to my lineup weighted by the odds of a yes), after the filters. Teams with
+nothing that helps me and gets an answer that good are named in one line underneath. Nine of
+eleven teams had one on 12/1. Works on the players I've picked to trade too.
+
 ### Throw-ins
 
 - **"I get a starting WR"** (the position filter on Packages) means a player at that position who

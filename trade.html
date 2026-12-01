@@ -370,6 +370,8 @@ td .chip{font-size:11px;padding:1px 7px}
 .flipt{font-size:10px;font-weight:800;color:#5b3fb8;background:#ece7fb;border-radius:3px;padding:0 5px;white-space:nowrap;text-transform:uppercase;letter-spacing:.3px}
 .chgo{align-self:flex-start;white-space:normal;text-align:left}
 #pkmode{margin-bottom:10px;align-self:flex-start;flex:none}
+#pkmode[hidden]{display:none}
+@media (max-width:560px){ #pkmode{display:flex;align-self:stretch} #pkmode button{flex:1;padding-left:6px;padding-right:6px} #pkmode .lg{display:none} }
 .pkc-h{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line2)}
 .pkc-t{flex:1;min-width:0}
 .pkc-t .tn{display:flex;align-items:center;gap:6px;font-weight:800;font-size:14px;min-width:0}
@@ -901,7 +903,7 @@ td select.st:hover,td select.rl:hover,td select.st:focus,td select.rl:focus{bord
       <button class="b go" id="pkDone"></button>
     </aside>
     <div class="pkmain">
-      <div class="seg" id="pkmode"><button data-m="" class="on">Single trades</button><button data-m="chain">Chains of trades</button></div>
+      <div class="seg" id="pkmode"><button data-m="" class="on">Single trades</button><button data-m="chain">Chains<span class="lg"> of trades</span></button><button data-m="team">Best per team</button></div>
       <div class="hint2" id="pkChainHint" hidden>Two or three separate trades, one after another, each with a different team. Every team is asked once and judged on its roster as it is today; the numbers are my lineup against today.</div>
       <div class="pkhead"><button class="b" id="pkFilt">Filters &amp; my players</button><span class="count" id="pkCount"></span><div class="chips" id="pkActive"></div></div>
       <div class="hint2" id="pkAsk" hidden></div>
@@ -2072,7 +2074,9 @@ function renderTargets(){
 /* ---- packages: filters on the left, one card per deal on the right ---------------------------*/
 const PKF = {
   pkWill:{lab:"Their answer", opts:[["", "Any answer"], ["maybe", "Likely or worth asking"], ["likely", "Likely yes"]], test:(pk, v) => !v || WORST[pk.will] <= WORST[v]},
-  pkKind:{lab:"Deal type", opts:[["", "2- and 3-team"], ["2", "Two teams"], ["3", "Three teams"]], test:(pk, v) => !v || pk.chain || (v === "3") === pk.three},
+  // "Chains of trades" is only offered where the list holds some: a target's packages
+  pkKind:{lab:"Deal type", opts:[["", "Every kind"], ["2", "Two teams"], ["3", "Three teams"], ["chain", "Chains of trades"]],
+    test:(pk, v) => !v || chainMode() || (v === "chain" ? !!pk.chain : !pk.chain && (v === "3") === pk.three)},
   pkLen:{lab:"Chain length", opts:[["", "2 or 3 trades"], ["2", "Two trades"], ["3", "Three trades"]], test:(pk, v) => !v || !pk.chain || pk.steps.length === +v},
   // a player at the position who would be in my lineup after the deal (a starter or my flex), not a throw-in for the bench
   pkPos:{lab:"I get a starting", opts:[["", "Any position"], ["QB", "QB"], ["RB", "RB"], ["WR", "WR"], ["TE", "TE"]], test:(pk, v) => !v || pk.get.some(id => P[id].pos === v && startsForMe(pk, id))},
@@ -2089,7 +2093,7 @@ function startsForMe(pk, id){
   return !!pk.st[id];
 }
 // the list Packages is showing: deals for a target, deals for the players I picked, or everything
-const curPK = () => (chainMode() ? CHAINPK || [] : S.pkGive.length ? GIVEPK : S.pkFor && P[S.pkFor] ? FORPK : ALLPK);
+const curPK = () => (chainMode() ? CHAINPK || [] : S.pkGive.length ? GIVEPK : S.pkFor && P[S.pkFor] ? FORPK.concat(FORCH) : ALLPK);
 /* Shopping my own players: every package where exactly the players I picked go out. Two teams
    (one or two of theirs back) and three-team rotations (mine to C, C to B, B to me). Unlike the
    main search it doesn't require the deal to help my lineup - I've decided to move them - but
@@ -2150,7 +2154,7 @@ function renderPkSide(base){
   $("pkKindFl").hidden = chainMode(); $("pkLenFl").hidden = !chainMode();
   for(const k of ["pkMe", "pkWill", "pkKind", "pkLen", "pkPos"]){
     const pool = base.filter(pk => pkPass(pk, k));
-    $(k + "O").innerHTML = PKF[k].opts.map(([v, label]) => opt(k, v, label, pool.filter(pk => PKF[k].test(pk, v)).length)).join("");
+    $(k + "O").innerHTML = PKF[k].opts.filter(([v]) => v !== "chain" || S.pkKind === "chain" || base.some(pk => pk.chain)).map(([v, label]) => opt(k, v, label, pool.filter(pk => PKF[k].test(pk, v)).length)).join("");
   }
   const pool = base.filter(pk => pkPass(pk, "pkTeam"));
   const teams = D.teams.filter(t => t.id !== ME).map(t => ({t, n:pool.filter(pk => pk.teams.includes(t.id)).length})).sort((a,b) => b.n - a.n || a.t.name.localeCompare(b.t.name));
@@ -2167,7 +2171,12 @@ function renderPackages(){
   if(forP) $("pkFor").innerHTML = `${img(forP)}<span class="tn">${esc(forP.n)}</span><span class="n">×</span>`;
   const chains = chainMode(), unit = chains ? "chain" : "package";
   $("pkmode").querySelectorAll("button").forEach(b => b.classList.toggle("on", (b.dataset.m || "") === S.pkMode));
-  $("pkChainHint").hidden = !chains;
+  // one trade a team: the best two-team deal with each, by whatever "Sort by" says best is
+  const perTeam = S.pkMode === "team" && !forP;
+  $("pkChainHint").hidden = !chains && !perTeam;
+  if(perTeam) $("pkChainHint").textContent = "The one trade with each team that does the most for me: two-team trades only, one card a team. \"Sort by\" and the filters decide what counts as best.";
+  else if(chains) $("pkChainHint").textContent = "Two or three separate trades, one after another, each with a different team. Every team is asked once and judged on its roster as it is today; the numbers are my lineup against today.";
+  $("pkmode").hidden = !!forP;
   if(chains && CHAINPK === null){
     if(!CHAINING) searchChains();
     $("pkl").innerHTML = `<div class="chip">${CHAINING}</div>`; $("pkCount").textContent = ""; $("pkActive").innerHTML = ""; return;
@@ -2179,15 +2188,25 @@ function renderPackages(){
   let list = base.map(pk => ({pk, i:src.indexOf(pk)})).filter(x => pkPass(x.pk));
   const tier = x => (2 - WORST[x.pk.will]) * 1e5;
   // "best for me" is the gain to my lineup, plus what it does to an opponent the week I play him, weighted by how likely they are to say yes
-  const by = {gain:x => x.pk.rank, raw:x => x.pk.me.score + (x.pk.h2hB || 0), po:x => x.pk.me.po, reg:x => x.pk.me.reg, will:x => tier(x) + x.pk.me.score}[S.pkSort] || (x => x.pk.rank);
+  const by = {gain:x => x.pk.rank, raw:x => x.pk.me.score + (x.pk.h2hB || 0), po:x => x.pk.me.po, reg:x => x.pk.me.reg, will:x => tier(x) - (x.pk.chain ? 5e4 : 0) + x.pk.me.score}[S.pkSort] || (x => x.pk.rank);
   list.sort((a,b) => by(b) - by(a));
+  let noneWith = [];
+  if(perTeam){
+    const best = new Map();
+    for(const x of list){ if(x.pk.three || x.pk.chain) continue; const t = x.pk.teams[0]; if(!best.has(t)) best.set(t, x); }
+    list = [...best.values()];
+    noneWith = D.teams.filter(t => t.id !== ME && !best.has(t.id));
+  }
+  const noneLine = perTeam && noneWith.length ? `<div class="chip" style="grid-column:1/-1">No trade with ${noneWith.map(t => esc(t.name)).join(", ")} helps my lineup and gets an answer this good${S.pkGive.length ? " for those players" : ""}</div>` : "";
   const total = list.length;
   $("pkDone").textContent = `Show ${plural(total, unit)}`;
-  $("pkCount").textContent = `${plural(total, unit)}${S.pkGive.length ? ` for ${S.pkGive.map(id => short(P[id])).join(" + ")}` : forP ? ` for ${forP.n}` : ""}`;
+  const nCh = forP && !chains ? list.filter(x => x.pk.chain).length : 0;
+  const fch = forP && !chains && FORCHING ? `<div class="chip" id="pkFch" style="grid-column:1/-1">${FORCHING}</div>` : "";
+  $("pkCount").textContent = `${perTeam ? "Best trade with " + plural(total, "team") : nCh ? plural(total - nCh, "package") + " and " + plural(nCh, "chain") : plural(total, unit)}${S.pkGive.length ? ` for ${S.pkGive.map(id => short(P[id])).join(" + ")}` : forP ? ` for ${forP.n}` : ""}`;
   const act = [S.pkWill && PKF.pkWill.opts.find(o => o[0] === S.pkWill)[1], !chains && S.pkKind && PKF.pkKind.opts.find(o => o[0] === S.pkKind)[1], chains && S.pkLen && PKF.pkLen.opts.find(o => o[0] === S.pkLen)[1], S.pkPos && "Getting a starting " + S.pkPos, S.pkMe && "Including deals that cost me", S.pkTeam && TEAMS[+S.pkTeam].name].filter(Boolean);
   $("pkActive").innerHTML = act.map(a => `<span class="chip b">${esc(a)}</span>`).join("");
-  if(!total){ $("pkl").innerHTML = `<div class="chip">${chains ? (forP ? `No chain of trades ends with ${esc(forP.n)}` : "No chain of trades beats the single trades") : forP ? `Nothing for ${esc(forP.n)} makes my lineup better` : "No deal makes my lineup better"}${act.length ? " with these filters" : ""}</div>`; return; }
-  list = list.slice(0, S.pkLimit);
+  if(!total){ $("pkl").innerHTML = `<div class="chip">${chains ? (forP ? `No chain of trades ends with ${esc(forP.n)}` : "No chain of trades beats the single trades") : forP ? `Nothing for ${esc(forP.n)} makes my lineup better` : "No deal makes my lineup better"}${act.length ? " with these filters" : ""}</div>` + fch; return; }
+  list = list.slice(0, perTeam ? 99 : S.pkLimit);
   const pr = (id, pk, tag) => { const p = P[id], bench = pk && pk.get.includes(id) && SKILL.includes(p.pos) && !startsForMe(pk, id);
     return `<div class="pr">${img(p)}<div class="who"><div class="nm" data-pid="${p.id}">${esc(p.n)}</div><div class="meta"><span class="pos ${p.pos}">${p.pos}</span>${hwTag(p)}<span>${p.tm}</span>${injBadge(p)}${roleBadge(p)}${bench ? `<span class="benchme" title="He would be in my starting lineup in fewer than half of the weeks that count">bench for me</span>` : ""}${tag || ""}</div></div><span class="pts">${f1(p.ros)}</span></div>`; };
   const who = id => (id === ME ? "Me" : `${tlogo(id)}${esc(TEAMS[id].abbrev || TEAMS[id].name)}`);
@@ -2226,7 +2245,7 @@ function renderPackages(){
       ${body}
       <div class="pkc-f">${why ? `<div class="chips">${why}</div>` : ""}<div class="them">Their lineups: ${them}</div></div>
     </div>`;
-  }).join("") + (total > list.length ? `<button class="b more" id="pkmore" style="grid-column:1/-1">Show ${Math.min(40, total - list.length)} more of ${total - list.length}</button>` : "");
+  }).join("") + (total > list.length ? `<button class="b more" id="pkmore" style="grid-column:1/-1">Show ${Math.min(40, total - list.length)} more of ${total - list.length}</button>` : "") + noneLine + fch;
 }
 
 /* ---- kickers and defences -------------------------------------------------------------------
@@ -2840,7 +2859,7 @@ function searchPackages(){
   const run = ++SEARCH, out = [], tasks = packageTasks(null, out), n = tasks.length;
   ALLPK = []; BESTWILL = {}; SEARCHING = "Searching every team…";
   $("pkn").textContent = ""; if(S.view === "packages" && !S.pkFor) renderPackages();
-  if(S.pkFor) FORPK = P[S.pkFor] ? findPackages(S.pkFor) : [];
+  if(S.pkFor){ FORPK = P[S.pkFor] ? findPackages(S.pkFor) : []; searchChainsFor(S.pkFor); }
   if(S.pkGive.length) GIVEPK = findForGive(S.pkGive.filter(id => P[id] && P[id].t === ME));
   const step = () => {
     if(run !== SEARCH) return;
@@ -2888,7 +2907,13 @@ function mkChain(steps){
           // every team has to say yes, so the odds multiply; and each extra trade is one more thing that has to go right
           rank:(me.score + h2hB) * sides.reduce((f, s) => f * WILLF[s.will], 1) * Math.pow(0.9, steps.length - 1)};
 }
-function chainTasks(res){
+/* With `only` (a player I tapped on Targets) every chain has to end with him on my roster, and
+   the second trade has to have something to do with the first: the trade for him doesn't stand
+   on its own, or the other trade backfills a position I gave up to get him. A trade for him plus
+   an unrelated good trade is two ideas, not a chain for him. */
+function chainTasks(res, only){
+  const onlyT = only ? P[only].t : null;
+  const backfills = (b, gave) => b.get.some(id => gave.some(g => P[g].pos === P[id].pos));
   const tasks = [], me = TEAMS[ME], mine = me.players, mineT = tradeable(me), mySets = sets(mineT), others = D.teams.filter(t => t.id !== ME);
   const nx = anyNeed() ? NEEDF : 1, STEP = 0.35 * DEN();       // each trade has to add about a third of a point a week
   const gain = ids => delta(W0[ME], worth(ids, true, true)).score;
@@ -2898,7 +2923,7 @@ function chainTasks(res){
   const keep = (steps, score) => { const k = fkey(steps); if(seen.has(k)) return; seen.add(k); found.push({steps, score, k}); };
   // 1. every swap of my own players a team would say yes to, whether or not it helps me on its own
   for(const T of others) tasks.push(() => {
-    for(const r of sets(tradeable(T))){
+    for(const r of sets(tradeable(T, only))){
       const rKeep = keepV(r), rTop = maxV(r);
       for(const g of mySets){
         if(sumV(g) * nx < 0.88 * rKeep || maxV(g) < 0.6 * rTop || holed(T.id, r, g)) continue;
@@ -2913,27 +2938,31 @@ function chainTasks(res){
   tasks.push(() => {
     // drop a swap when a smaller one with the same team (fewer players out, or fewer back) does as well: no throw-ins
     const idx = new Map(ACC.map(a => [key2(a.t, a.give, a.get), a])), subs = a => (a.length === 2 ? [[a[0]], [a[1]], a] : [a]);
-    const lean = ACC.filter(j => { for(const g of subs(j.give)) for(const r of subs(j.get)){ const k = idx.get(key2(j.t, g, r));
+    const lean = ACC.filter(j => { for(const g of subs(j.give)) for(const r of subs(j.get)){ if(only && j.get.includes(only) && !r.includes(only)) continue; const k = idx.get(key2(j.t, g, r));
       if(k && k !== j && WORST[k.s.will] <= WORST[j.s.will] && k.m >= j.m - STEP) return false; } return true; });
     ACC.length = 0; for(const a of lean) ACC.push(a);
     for(const x of Object.keys(byGet)) delete byGet[x];
     for(const a of ACC) for(const x of a.get) (byGet[x] = byGet[x] || []).push(a);
     for(const x of Object.keys(byGet)) byGet[x].sort((a, b) => b.m - a.m);
     // 2. the best first trades (they help me alone), each with every second trade that still fits
-    const per = {}, firsts = ACC.filter(a => a.m >= 1).sort((a, b) => b.m * WILLF[b.s.will] - a.m * WILLF[a.s.will])
+    const per = {}, firsts = only ? ACC.filter(a => a.get.includes(only)).sort((a, b) => b.m - a.m).slice(0, 60)
+      : ACC.filter(a => a.m >= 1).sort((a, b) => b.m * WILLF[b.s.will] - a.m * WILLF[a.s.will])
       .filter(a => (per[a.t] = (per[a.t] || 0) + 1) <= 5).slice(0, 40);
     for(const a of firsts) tasks.push(() => {
       const base = minus(mine, a.give).concat(a.get);
       for(const b of ACC){
         if(b.t === a.t || b.give.some(id => a.give.includes(id))) continue;
+        if(only && !(a.m < 1 || backfills(b, a.give))) continue;
         const sc = gain(minus(base, b.give).concat(b.get));
-        if(sc >= Math.max(a.m, b.m) + STEP) keep(a.m >= b.m ? [a, b] : [b, a], sc);
+        if(sc >= 1 && sc >= Math.max(a.m, b.m) + STEP) keep(a.m >= b.m ? [a, b] : [b, a], sc);
       }
     });
     // 2b. flips: a player C would take for someone who helps me, got from his own team first
     for(const C of others){
+      if(only && C.id !== onlyT) continue;
       const pool = Object.keys(byGet).filter(x => P[x].t !== C.id);
-      for(const r2 of sets(tradeable(C))) tasks.push(() => {
+      for(const r2 of sets(tradeable(C, only))) tasks.push(() => {
+        if(only && !r2.includes(only)) return;
         if(gain(mine.concat(r2)) < 1) return;                         // even for free they wouldn't help my lineup
         const rKeep = keepV(r2), rTop = maxV(r2);
         for(const x of pool){
@@ -2966,6 +2995,7 @@ function chainTasks(res){
         for(const st of p.steps) base = minus(base, st.give).concat(st.get);
         for(const b of ACC){
           if(used.has(b.t) || b.give.some(id => gone.has(id))) continue;
+          if(only && !backfills(b, [...gone])) continue;
           const sc = gain(minus(base, b.give).concat(b.get));
           if(sc >= Math.max(p.score, b.m) + STEP) keep(p.steps.concat([b]), sc);
         }
@@ -2978,6 +3008,7 @@ function chainTasks(res){
           for(let i = 0; i < f.steps.length; i++){ const st = f.steps[i];
             for(const g of subs(st.give)) for(const r of subs(st.get)){
               if(g === st.give && r === st.get) continue;
+              if(only && st.get.includes(only) && !r.includes(only)) continue;
               const k = byKey.get(fkey(f.steps.map((x, j) => (j === i ? {t:st.t, give:g, get:r} : x))));
               if(k && k.score >= f.score - STEP && WORST[k.steps.find(x => x.t === st.t).s.will] <= WORST[st.s.will]) return false;
             } }
@@ -2991,10 +3022,10 @@ function chainTasks(res){
         const uses = {}, list = [];
         for(const c of [...net.values()].sort((a, b) => b.rank - a.rank)){
           const ks = c.steps.map(st => key2(st.t, st.give, st.get));
-          if(ks.some(k => (uses[k] || 0) >= 6)) continue;
+          if(ks.some(k => (uses[k] || 0) >= (only ? 8 : 6))) continue;
           for(const k of ks) uses[k] = (uses[k] || 0) + 1;
           list.push(c);
-          if(list.length >= 300) break;
+          if(list.length >= (only ? 60 : 300)) break;
         }
         res.list = list;
         res.stats = {acc:ACC.length, all:accKey.size, found:found.length, lean:lean.length};
@@ -3019,6 +3050,25 @@ function searchChains(){
   clearTimeout(chTimer); chTimer = setTimeout(tick, 30);
 }
 let CHAINSTATS = null;
+// chains that end with one target on my roster: searched when I open his packages, shown in the same list
+let FORCH = [], FORCHING = "", FORCHRUN = 0;
+function searchChainsFor(id){
+  const run = ++FORCHRUN;
+  FORCH = []; FORCHING = "";
+  if(!id || !P[id] || !P[id].t || P[id].t === ME) return;
+  const res = {}, tasks = chainTasks(res, id);
+  let done = 0;
+  FORCHING = "Checking chains of trades for him…";
+  const tick = () => {
+    if(run !== FORCHRUN) return;
+    const t0 = performance.now();
+    while(tasks.length && performance.now() - t0 < 25){ tasks.shift()(); done++; }
+    if(tasks.length){ FORCHING = `Checking chains of trades for him… ${Math.round(100 * done / (done + tasks.length))}%`; const el = $("pkFch"); if(el) el.textContent = FORCHING; setTimeout(tick, 0); return; }
+    FORCH = res.list || []; FORCHING = "";
+    if(S.view === "packages" && S.pkFor === id && !S.pkGive.length) renderPackages();
+  };
+  setTimeout(tick, 30);
+}
 const chainMode = () => S.pkMode === "chain";
 // why a deal reads the way it does, as a few coloured words
 function pkChips(pk){
@@ -3662,7 +3712,7 @@ function boot(d){
   // tap a target: every package that would get him, whatever the answer
   // every answer is listed, the likeliest first: the first card should be one I could actually send
   const dealsFor = id => { S.pkMode = ""; S.pkGive = []; GIVEPK = []; S.pkFor = id; S.pkQ = ""; $("pkQ").value = ""; S.pkWill = ""; S.pkTeam = ""; S.pkPos = ""; S.pkKind = ""; S.pkLimit = 40; S.pkSort = "will"; $("pkSort").value = "will";
-    FORPK = findPackages(id); show("packages"); renderPackages(); $("v-packages").scrollTop = 0; };
+    FORPK = findPackages(id); searchChainsFor(id); show("packages"); renderPackages(); $("v-packages").scrollTop = 0; };
   const shop = id => window.shopMine(id);
   window.toggleNogo = id => { if(NOGO[id]) delete NOGO[id]; else NOGO[id] = 1; saveNogo(); renderAll(); };
   window.dealsFor = dealsFor;
@@ -3735,7 +3785,7 @@ function boot(d){
   });
   // packages
   const pkf = (k, v) => { S[k] = v; S.pkLimit = 40; renderPackages(); };
-  $("pkFor").onclick = () => { S.pkFor = null; S.pkGive = []; S.pkWill = "maybe"; S.pkLimit = 40; S.pkSort = "gain"; $("pkSort").value = "gain"; renderPackages(); };
+  $("pkFor").onclick = () => { FORCHRUN++; FORCH = []; FORCHING = ""; if(S.pkKind === "chain") S.pkKind = ""; S.pkFor = null; S.pkGive = []; S.pkWill = "maybe"; S.pkLimit = 40; S.pkSort = "gain"; $("pkSort").value = "gain"; renderPackages(); };
   $("pkside").addEventListener("click", e => { const o = e.target.closest(".opt[data-f]"); if(o) pkf(o.dataset.f, o.dataset.v); });
   // picking my own players to move: search again for exactly that group
   const setGive = ids => {
