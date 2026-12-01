@@ -272,11 +272,16 @@ was already starting shows once, with *from FLEX* if he changed slot. A player n
 paired with whoever dropped out of it, and the ± on the row is one against the other, which is
 the whole change. When they play different positions (Jefferson in at WR, Burden slides to FLEX,
 Warren slides to RB, and it is Swift who is out) the one going out carries his position and
-*out*, and a line underneath says who moved where. Two things the display and the maths do
-differently, neither of which changes a trade's verdict because both sides get the same
-treatment: the maths never plays a back, receiver, tight end or quarterback below the waiver line
-(it counts the waiver number; the rows show the rostered player), and a kicker's bye week is 0 in
-the maths while the row says "waiver pickup".
+*out*, and a line underneath says who moved where.
+
+**The weekly rows and the maths are one rule** (`lineupWeek` mirrors `lineup()`, since 12/1). The
+maths has always counted one free agent a starting spot at QB, RB, WR and TE at that position's
+waiver level, so a rostered player who projects under it that week doesn't start. The rows now
+show exactly that: **Waiver pickup 7.7 · over Gesicki 6.6** (my own *starter* call still wins).
+Kickers and defenses get no waiver help in the maths, so an empty one reads **No kicker · 0.0**
+and not "waiver pickup 9.6". Audited on 12/1 for all 12 teams and 5 weeks: the rows add up to the
+maths to the cent (they were up to 9.6 apart before). Trade verdicts did not change. The same rows
+drive the Roster tab's week-by-week lineup, the builder's week view and `startsForMe`.
 
 ### The lineup, week by week (Roster tab)
 

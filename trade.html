@@ -2593,16 +2593,31 @@ function lineupWeek(ids, wi, mine){
   const key = p => { let v = mine ? p.km[wi] : p.ko[wi]; if(v < 0) v = cuffKey(p, wi, ids); return v; };
   const by = {QB:[],RB:[],WR:[],TE:[],K:[],DST:[]};
   for(const id of ids){ const p = P[id], k = by[p.pos] ? key(p) : 0; if(k >= 2000) by[p.pos].push({p, k}); }      // 2000+ = playing, and not a bench call
+  /* The waiver wire, exactly as lineup() counts it: one free agent for each starting spot at QB,
+     RB, WR and TE, at that position's waiver level. A rostered player who projects under it
+     that week loses the slot to "waiver pickup" (unless I've called him a starter), and the
+     ones left over can spill into the flex. Kickers and defenses get no such help in the
+     maths, so an empty kicker or defense slot is worth 0 here too. The rows now add up to
+     lineup() for every team and week. */
+  for(const pos of SKILL) for(let i = 0; i < spots(pos); i++) by[pos].push({p:null, pos, k:2000 + (REPL[pos] || 0)});
   for(const pos of Object.keys(by)) by[pos].sort((a, b) => b.k - a.k);
   const rows = [], spill = [];
   for(const pos of SKILL){
-    for(let i = 0; i < spots(pos); i++) rows.push({slot:pos, pos, p:by[pos][i] ? by[pos][i].p : null});
+    for(let i = 0; i < spots(pos); i++){ const e = by[pos][i]; rows.push({slot:pos, pos, p:e ? e.p : null}); }
     if(pos !== "QB") spill.push(...by[pos].slice(spots(pos)));
   }
   spill.sort((a, b) => b.k - a.k);
-  for(let i = 0; i < spots("FLEX"); i++) rows.push({slot:"FLEX", pos:"WR", p:spill[i] ? spill[i].p : null});
-  for(const [pos, lab] of [["K", "K"], ["DST", "DEF"]]) for(let i = 0; i < spots(pos); i++) rows.push({slot:lab, pos, p:by[pos][i] ? by[pos][i].p : null});
-  for(const r of rows) r.pts = r.p ? r.p.eff[wi] : (REPL[r.pos] || 0);
+  for(let i = 0; i < spots("FLEX"); i++){ const e = spill[i]; rows.push({slot:"FLEX", pos:e ? (e.p ? e.p.pos : e.pos) : "WR", p:e ? e.p : null}); }
+  for(const [pos, lab] of [["K", "K"], ["DST", "DEF"]]) for(let i = 0; i < spots(pos); i++) rows.push({slot:lab, pos, p:by[pos][i] ? by[pos][i].p : null, none:!by[pos][i]});
+  for(const r of rows) r.pts = r.p ? r.p.eff[wi] : r.none ? 0 : (REPL[r.pos] || 0);
+  // who the wire beat: the best of my players left over who could have filled that slot
+  const used = new Set(rows.filter(r => r.p).map(r => r.p.id));
+  for(const r of rows){
+    if(r.p || r.none) continue;
+    let best = null;
+    for(const pos of SKILL) for(const e of by[pos]) if(e.p && !used.has(e.p.id) && (r.slot === "FLEX" ? pos !== "QB" : pos === r.slot) && (!best || e.p.eff[wi] > best.eff[wi])) best = e.p;
+    if(best){ r.over = best; used.add(best.id); }
+  }
   return rows;
 }
 function renderLineupWeeks(){
@@ -2619,7 +2634,8 @@ function renderLineupWeeks(){
   const sitting = x => { const inn = new Set(x.rows.filter(r => r.p).map(r => r.p.id));
     return [...usual].filter(id => !inn.has(id) && !(P[id].eff[x.wi] > 0)).map(id => { const p = P[id], g = p.wk[x.wi]; return {p, why:g.o === "BYE" ? "bye" : g.done ? "played" : "out"}; }); };
   const cell = (r, x, big) => {
-    if(!r.p) return `<div class="lwc empty"><span class="lwn">Waiver pickup</span><span class="lwm">no ${r.slot === "FLEX" ? "flex" : r.slot} available · ${f1(r.pts)}</span></div>`;
+    if(!r.p && r.none) return `<div class="lwc empty"><span class="lwn">No ${r.slot === "DEF" ? "defense" : "kicker"}</span><span class="lwm">nobody to start this week · 0.0</span></div>`;
+    if(!r.p) return `<div class="lwc empty"${r.over ? ` title="A free agent projects better than ${esc(short(r.over))} (${f1(r.over.eff[x.wi])}) this week"` : ""}><span class="lwn">Waiver pickup</span><span class="lwm"><b>${f1(r.pts)}</b> · ${r.over ? `over ${esc(short(r.over))} ${f1(r.over.eff[x.wi])}` : `no ${r.slot === "FLEX" ? "flex" : r.slot} available`}</span></div>`;
     const p = r.p, g = p.wk[x.wi], fill = !usual.has(p.id);
     // a starter the waiver wire out-projects this week is worth knowing about
     const wire = SKILL.includes(p.pos) && r.slot !== "FLEX" ? REPL[p.pos] || 0 : 0, low = wire && r.pts < wire - 0.05;
@@ -2638,7 +2654,7 @@ function renderLineupWeeks(){
   const bcell = (p, x, big) => { if(!p) return ""; const g = p.wk[x.wi], call = mine && (roleOf(p.id) || {}).r === "B";
     return `<div class="lwc bn"${call ? ' title="My call: bench. He only starts if I change it"' : ""}>${img(p)}<span class="lwt"><span class="lwn" data-pid="${p.id}">${esc(big ? p.n : short(p))}</span><span class="lwm"><b>${f1(p.eff[x.wi])}</b> · ${p.pos === "DST" ? "DEF" : p.pos} · ${g.o}${call ? (big ? " · my bench call" : " · call") : ""}</span></span></div>`; };
   const who = mine ? "My lineup" : esc(t.name) + "'s lineup";
-  const hd = `<div class="sect-h">${who}, week by week <span>who starts in each slot, byes and injuries counted, and the bench players who could start · <em class="lwkey">shaded</em> = filling in for a regular starter · <em class="lwlow">red</em> = under the waiver level that week</span><button class="lnk2" id="lwhide">${S.lwHide ? "Show" : "Hide"}</button></div>`;
+  const hd = `<div class="sect-h">${who}, week by week <span>who starts in each slot, byes and injuries counted, and the bench players who could start · <em class="lwkey">shaded</em> = filling in for a regular starter · <em class="lwlow">red</em> = under the waiver level that week · <b>Waiver pickup</b> = a free agent projects better than anyone I have there</span><button class="lnk2" id="lwhide">${S.lwHide ? "Show" : "Hide"}</button></div>`;
   if(S.lwHide){ el.innerHTML = hd; return; }
   const slots = weeks[0].rows.map(r => r.slot);
   if(innerWidth < 900){
@@ -3310,7 +3326,8 @@ function renderDeal(){
     if(S.pvWk != null){
       const wi = S.pvWk, w = D.weeks[wi], R0 = lineupWeek(TEAMS[pid].players, wi, pvMine), R1 = lineupWeek(over[pid], wi, pvMine);
       const cellW = (r, slot) => (r && r.p ? `${img(r.p)}${slot === "FLEX" ? `<em class="pos ${r.p.pos}">${r.p.pos}</em> ` : ""}<span class="ln" data-pid="${r.p.id}">${esc(short(r.p))}</span><i>${f1(r.pts)} · ${r.p.wk[wi].o}</i>`
-        : `<span class="ln">waiver pickup</span><i>${f1(r ? r.pts : 0)}</i>`);
+        : r && r.none ? `<span class="ln">no ${r.slot === "DEF" ? "defense" : "kicker"}</span><i>0.0</i>`
+        : `<span class="ln">waiver pickup${r && r.over ? " over " + esc(short(r.over)) : ""}</span><i>${f1(r ? r.pts : 0)}</i>`);
       rows = pairHtml(R0, R1, r => (r ? r.pts : 0), cellW);
       // the bench that week: everyone not in the lineup, with his week (or why he isn't playing)
       const inn = new Set(R1.filter(r => r.p).map(r => r.p.id));
