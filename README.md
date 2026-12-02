@@ -116,7 +116,8 @@ column is blank for positions it doesn't apply to (`REL` in `trade.html`).
   stays usable. "Find a deal" on a target runs the same search for that one player.
 - **Builder** — my players, the deal, their players, in 2-team or 3-team mode. The deal panel
   explains how every roster fits after the trade. On a phone the deal is a bar pinned under the
-  list; tap it for details.
+  list; *Details* hands it the whole view, with *Clear* and *Bank this trade* pinned along the
+  bottom edge (see the phone QA below).
 - **Waivers** — every free agent worth a bid, with the bid, what he adds to my lineup and who to
   drop for him; *Show every free agent* lists the rest.
 
@@ -168,6 +169,42 @@ fixed:
 - **Another team's roster on a phone** was wider than the screen.
 - Thumb targets on a phone: filter buttons 36 px, drawer options 40 px, the close button 40 px,
   the *clear* link padded. The builder no longer says "Pick players on both sides" twice.
+
+**The phone QA (12/1).** Reported: after banking a trade or two in the builder, *Bank this trade*
+was covered and could not be reached. The builder was a fixed-height column that clipped
+whatever did not fit, and the banked bar (100 px on a phone) plus the banked list pushed the
+bottom of the deal under the tab bar. The 11/10 click-through never saw it because it scrolled
+with `scrollIntoView`, which also scrolls boxes a thumb cannot. What changed:
+
+- **Details takes the whole builder on a phone** (`#v-builder.dopen`): the mode switch, the
+  banked list, the side tabs and the player lists step aside, the details scroll, and `.dfoot`
+  (*Clear* / *Bank this trade*, now outside the part that scrolls) is pinned at the bottom.
+  *Hide* brings the lists back. The builder view itself can scroll and the list keeps 200 px,
+  so nothing can end up under the tab bar on a short screen.
+- **The banked bar is one short line on a phone** ("2 banked · −7.1/wk · −10.1 PO"), and the
+  list of banked trades is folded away in the builder until *See them* (`S.bankOpen`,
+  `bankLabel()`); from another tab *See them* still goes to the builder and opens it.
+- **A swap in "Lineup after the trade" is two lines in a narrow panel** (`@container` ≤ 430 px):
+  the player coming in, and *in for* the one going out underneath. Side by side at 375 px the
+  week view showed two photos and two numbers and no names at all.
+- **Nothing ends in "…" where it mattered**: names in the deal chips and lineup rows, the verdict
+  in the deal bar, team names on Teams and in the points cards, names in the builder's lists
+  and the package picker all wrap.
+- **A table wider than a phone tightens instead of sliding the page sideways** (`fitTables`:
+  a smaller photo and wrapping tags, then no photo). The Roster's *All players*, *Free agents*
+  and *Downgrades* lists were 5 to 15 px too wide. Its playoff pills drop the position there
+  (the table is one position) and label the week ("wk 15").
+- **The "No trade with … helps" note** under *Best per team* did not wrap and made the page
+  98 px too wide.
+- Picking a week or a team inside Details keeps my place (it used to jump back to the top).
+
+The QA itself (scratchpad `qa.mjs` + `cdp.mjs`): about 105 steps a size at 375×812, 375×553,
+360×640, 390×664, 320×568, 430×932 and 740×360 (landscape). Every control is tapped with a real
+pointer event and the result checked (the state changed, the card opened, the trade banked);
+after every step the screen is swept for script errors, anything wider than the screen, text
+that is cut or clipped, and whether **every** control can be reached scrolling only what a
+thumb can scroll. It ends with everything switched on at once (three banked trades, playoffs
+only, mixed projections, a need of my own) and a reload.
 
 ### My lineup calls (starter / bench / handcuff)
 

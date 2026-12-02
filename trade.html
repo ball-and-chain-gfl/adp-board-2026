@@ -129,7 +129,7 @@ button.need:hover{box-shadow:0 0 0 1.5px #4b2e83 inset}
 .tmh{display:flex;align-items:center;gap:9px;min-width:0}
 .tmh .tlg{width:30px;height:30px;flex-basis:30px;font-size:9px}
 .tmn{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.25}
-.tmn b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tmn b{font-size:14px;overflow-wrap:anywhere}
 .tmn span{font-size:12px;color:var(--dim);font-weight:600}
 .tmd{flex:none;font-size:11.5px;font-weight:700;color:var(--blue)}
 .tmc .needs{gap:6px}
@@ -348,7 +348,7 @@ td .chip{font-size:11px;padding:1px 7px}
 .opt:hover{background:var(--panel2)}
 .opt.on{background:var(--blue2);color:var(--blue);font-weight:700}
 .opt .n{margin-left:auto;font-size:11.5px;color:var(--dim);font-weight:600}
-.opt .tn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.opt .tn{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.2}
 .pkside .seg{display:flex}
 .pkside .seg button{flex:1;padding:6px 4px}
 .pkside input[type=search],.pkside select{width:100%}
@@ -434,7 +434,7 @@ td .chip{font-size:11px;padding:1px 7px}
 .row.sel::before{content:"✓";position:absolute;left:36px;top:calc(50% + 7px);width:17px;height:17px;border-radius:50%;background:var(--blue);color:#fff;font-size:10px;font-weight:800;line-height:17px;text-align:center;box-shadow:0 0 0 2px #fff;z-index:1}
 .row .av{width:38px;height:38px;flex-basis:38px;border-radius:8px}
 .row .who{min-width:0;flex:1}
-.row .nm{font-size:13.5px;display:block}
+.row .nm{font-size:13.5px;display:block;white-space:normal;overflow-wrap:anywhere;line-height:1.2}
 .row .meta{gap:3px 6px;margin-top:1px}
 .row .ol{font-size:9.5px;padding:1px 5px}
 .row .n2{display:flex;font-variant-numeric:tabular-nums;font-size:13.5px;font-weight:700;flex:none}
@@ -525,6 +525,8 @@ td .chip{font-size:11px;padding:1px 7px}
 .lwsit{padding:8px 11px;font-size:12px;color:var(--soft)}
 /* banked trades */
 .bankbar{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:8px 20px;background:#fff7e0;border-bottom:1px solid #ecd9a0;font-size:12.5px;color:#5c4a12}
+.nr{display:none}
+@media (max-width:820px){ .wd{display:none} .nr{display:inline} }
 .lnk2{font:inherit;font-size:12.5px;font-weight:700;color:var(--blue);background:none;border:0;padding:4px 2px;cursor:pointer;text-decoration:underline}
 .banked{flex:none;margin-bottom:10px;background:var(--panel);border:1px solid #ecd9a0;border-radius:8px;padding:9px 12px;display:flex;flex-direction:column;gap:6px}
 .banked .lab{font-size:10.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:#8a6d10}
@@ -589,6 +591,18 @@ td .chip{font-size:11px;padding:1px 7px}
 .lr.same .now{font-weight:600;color:var(--soft)}
 .lr.up{background:var(--good2)}.lr.dn{background:var(--bad2)}
 .lr > b{text-align:right;font-variant-numeric:tabular-nums}
+@container (max-width:430px){
+  .lr:has(> .was){grid-template-columns:38px minmax(0,1fr) auto;grid-template-areas:"sl now dv" "sl was was";row-gap:2px}
+  .lr:has(> .was) > .sl{grid-area:sl}
+  .lr:has(> .was) > .now{grid-area:now}
+  .lr:has(> .was) > .was{grid-area:was;font-size:12px}
+  .lr:has(> .was) > b{grid-area:dv}
+  .lr:has(> .was) > .was::before{content:"in for";flex:none;font-size:9.5px;font-weight:800;letter-spacing:.3px;text-transform:uppercase}
+  .lr:has(> .was) > .was .av{width:20px;height:20px;flex-basis:20px;border-radius:5px}
+  .lr .ln{white-space:normal;overflow:visible;line-height:1.15}
+  .dchip .nm{white-space:normal;overflow-wrap:anywhere;line-height:1.2}
+  .dcard .lab{white-space:normal;overflow:visible}
+}
 .bench{font-size:12px;color:var(--dim);margin-bottom:14px}
 
 @media (max-width:1100px){
@@ -674,7 +688,15 @@ td .chip{font-size:11px;padding:1px 7px}
   .bgrid[data-side=theirs] #p-mine,.bgrid[data-side=via] #p-mine{display:none}
   .bmode{margin-bottom:8px}
   .bmode .hint{display:none}
-  #v-builder{overflow:hidden;padding-bottom:8px}
+  /* Nothing in the builder may end up under the tab bar. The roster list keeps a usable height
+     and the view scrolls if the screen is too short for everything; opening Details hands the
+     trade the whole view, with Clear / Bank pinned along its bottom edge where a thumb can
+     always reach them, however many trades are already banked. */
+  #v-builder{overflow-x:hidden;overflow-y:auto;padding-bottom:8px}
+  #v-builder .pane{min-height:200px}
+  #v-builder:not(.bkopen) > .banked{display:none}
+  #v-builder.dopen > .bmode,#v-builder.dopen > .banked,#v-builder.dopen > .bseg,#v-builder.dopen .pane,#v-builder.dopen .rcol{display:none}
+  #v-builder.dopen .deal{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
   .bseg{display:flex;width:100%}
   .bseg button{flex:1;padding:9px 6px}
   .bgrid{display:flex;flex-direction:column;gap:8px;height:auto;min-height:0;flex:1}
@@ -683,12 +705,19 @@ td .chip{font-size:11px;padding:1px 7px}
   .deal{order:9;flex:none;padding:0;overflow:visible}
   .dsum{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;background:none;border:0;text-align:left;cursor:pointer;color:var(--txt)}
   .dsum .mid{flex:1;min-width:0}
-  .dsum .who{font-size:12.5px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .dsum .v{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .dsum .v span{font-size:12.5px;font-weight:700;margin-left:8px}
+  .dsum .who{font-size:12.5px;color:var(--soft);line-height:1.3}
+  .dsum .v{font-size:15px;font-weight:800;line-height:1.25}
+  .dsum .v b{margin-right:8px}
+  .dsum .v span{font-size:12.5px;font-weight:700;margin-right:8px;white-space:nowrap}
+  .pvseg button{min-height:34px}
+  .ph .needs .need{padding:6px 9px}
   .dsum .tog{flex:none;font-size:12px;font-weight:800;color:var(--dim);border:1px solid var(--line);border-radius:6px;padding:6px 9px}
-  .dfull{display:none;padding:0 12px 12px;max-height:48vh;overflow:auto;border-top:1px solid var(--line)}
-  .deal.open .dfull{display:block;padding-top:12px}
+  .dfull{display:none;padding:0 12px 12px;overflow:auto;border-top:1px solid var(--line)}
+  .deal.open .dfull{display:block;padding-top:12px;flex:1 1 0;min-height:0}
+  .deal .dfoot{display:none}
+  .deal.open .dfoot{display:flex;flex:none;margin:0;padding:8px 12px;border-top:1px solid var(--line);background:var(--panel);border-radius:0 0 8px 8px}
+  .deal.open .dfoot .b{flex:1;min-height:42px;font-size:14px}
+  .deal.open .dfoot .b.go{flex:2}
   .call{font-size:18px;margin:10px 0 8px}
   .dnum b{font-size:17px;min-width:46px}
   .dside{min-height:0}
@@ -766,6 +795,7 @@ td > .wks .wkc{min-width:50px}
 .quiet{font-size:12px;color:#9a9ea3;font-weight:600}
 .goalt{font-size:11.5px;color:var(--dim);font-weight:700}
 #tgscroll > .chip,#wvscroll > .chip{white-space:normal;display:block;max-width:calc(100% - 24px)}
+#pkl > .chip{white-space:normal;display:block;border-radius:8px;padding:8px 11px;font-size:12.5px;line-height:1.35}
 #pkDone{display:none}
 .leg .lh .lhn{margin-left:auto;font-weight:700;letter-spacing:.3px;color:#9a9ea3;text-transform:none;font-size:10.5px}
 .top1 .nums span{white-space:nowrap}
@@ -782,7 +812,8 @@ td select.st:hover,td select.rl:hover,td select.st:focus,td select.rl:focus{bord
 .pcn b .mkc{display:block;font-size:15px;line-height:26px}.pcn b .mkc.up{color:var(--good)}.pcn b .mkc.down{color:var(--bad)}
 @media (max-width:820px){
   .top1 .tmr{grid-column:1/-1;order:4}
-  .bankbar{padding:6px 12px;gap:0 10px}
+  .bankbar{padding:2px 12px;gap:0 10px}
+  .bankbar .lnk2:first-of-type{margin-left:auto}
   .tmgrid{grid-template-columns:minmax(0,1fr)}
   .rolist{grid-template-columns:minmax(0,1fr)}
   .rox{padding:9px 10px}
@@ -798,7 +829,15 @@ td select.st:hover,td select.rl:hover,td select.st:focus,td select.rl:focus{bord
   .olw.nw{white-space:nowrap}
   .hw{letter-spacing:0}.hw i{padding:0 2px}.hw b{padding:0 3px}
   #rscroll .meta .hw{order:9}
-  #rscroll .pg{min-width:30px;padding-left:1px;padding-right:1px}
+  #rscroll .pg{min-width:26px;padding-left:1px;padding-right:1px}
+  #rscroll .pg .pp{display:none}
+  #rscroll .pg em::before{content:"wk "}
+  table.fit1 .ply .av{width:32px;height:32px;flex-basis:32px}
+  table.fit1 .olw{max-width:84px}
+  table.fit1 .olw.nw{white-space:normal}
+  table.fit1 th,table.fit1 td{padding-left:2px;padding-right:2px}
+  table.fit2 .ply .av{display:none}
+  table.fit2 .pg{min-width:22px;font-size:9.5px}
   #rscroll th,#rscroll td{padding-left:3px;padding-right:3px}
   #rscroll .xb{width:30px}
   #rscroll .xc{width:32px}
@@ -1064,11 +1103,19 @@ function renderBank(){
   $("banked").hidden = !n;
   if(!n) return;
   const d = delta(worth(ORIG[ME], true, true), W0[ME]);
-  $("bankbar").innerHTML = `<span><b>${plural(n, "banked trade")}</b> applied to every roster here</span>
-    <span>my lineup vs today: ${REG.length ? `<b class="${cls(d.reg)}">${sgn(d.reg)}</b>/wk` : ""}${REG.length && PO.length ? " · " : ""}${PO.length ? `<b class="${cls(d.po)}">${sgn(d.po)}</b> playoffs` : ""}</span>
+  $("bankbar").innerHTML = `<span><b>${n} banked<span class="wd"> trade${n > 1 ? "s" : ""}</span></b><span class="wd"> applied to every roster here</span></span>
+    <span><span class="wd">my lineup vs today: </span>${REG.length ? `<b class="${cls(d.reg)}">${sgn(d.reg)}</b>/wk` : ""}${REG.length && PO.length ? " · " : ""}${PO.length ? `<b class="${cls(d.po)}">${sgn(d.po)}</b> <span class="wd">playoffs</span><span class="nr">PO</span>` : ""}</span>
     <button class="lnk2" data-bank="view">See them</button><button class="lnk2" data-bank="clear">Undo all</button>`;
   $("banked").innerHTML = `<div class="lab">Banked · the next trade stacks on these</div>` + BANK.map((b, i) =>
     `<div class="bk"><i>${i + 1}</i><span>${bankDesc(b)}</span><button data-unbank="${i}" aria-label="Undo this trade" title="Undo this trade">×</button></div>`).join("");
+  bankLabel();
+}
+/* On a phone the list of banked trades is folded away in the builder until I ask for it (the
+   bar above already says how many there are), so the players I'm picking from keep the room. */
+function bankLabel(){
+  $("v-builder").classList.toggle("bkopen", !!S.bankOpen);
+  const b = document.querySelector('#bankbar [data-bank="view"]');
+  if(b) b.textContent = MQ.matches && S.view === "builder" && S.bankOpen && !S.dealOpen ? "Hide them" : "See them";
 }
 /* Players I know I can't get. Ruled out = never a target, never in a suggested package. He can
    still be picked by hand in the builder, where he carries a tag. */
@@ -1802,8 +1849,18 @@ const XB = `<td class="c xc"><button class="xb" aria-label="More">▾</button></
    its main columns. On a wide one it starts with every column, and if that is wider than the
    box (the Stats views are thirty columns) columns come off the right-hand end, one at a
    time, into the panel that opens under each row, until nothing scrolls sideways. */
+/* On a phone a table must never be wider than its box: the page would slide sideways. If one
+   is (a long name beside three playoff pills), it tightens in two steps: a smaller photo and
+   tags that wrap, then no photo at all. */
+function fitTables(root){
+  for(const t of root.querySelectorAll("table")){
+    const box = t.parentElement; if(!box || !box.clientWidth) continue;
+    for(const c of ["fit1", "fit2"]){ if(t.offsetWidth <= box.clientWidth + 1) break; t.classList.add(c); }
+  }
+}
 function fitGrid(el, cols, rows, sk, dir, rowAttr, mainKeys){
   el.innerHTML = gridHtml(cols, rows, sk, dir, rowAttr, mainKeys);
+  if(MQ.matches) fitTables(el);
   if(CQ.matches || !el.clientWidth || el.scrollWidth <= el.clientWidth + 1) return;
   const keys = cols.filter(c => !c.l && c.k !== "act").map(c => c.k), pri = k => { const c = cols.find(x => x.k === k); return c.pri == null ? 5 : c.pri; };
   const order = keys.slice().sort((a, b) => pri(a) - pri(b) || keys.indexOf(b) - keys.indexOf(a));
@@ -1940,7 +1997,7 @@ function poGames(p){
     if(p.eff[i] === 0) return `<span class="pg off" title="Week ${w.w}: out"><em>${w.w}</em>OUT</span>`;
     const t = r <= Math.ceil(N / 3) ? "t1" : r <= N ? "t2" : r <= Math.round(N * 1.5) ? "t3" : "t4";
     const pl = p.pos === "DST" ? "DEF" : p.pos;
-    return `<span class="pg ${t}" title="Week ${w.w} ${w.o}: ${f1(p.eff[i])} projected, ${pl}${r} that week"><em>${w.w}</em>${pl}${r}</span>`; }).join("")}</div>`;
+    return `<span class="pg ${t}" title="Week ${w.w} ${w.o}: ${f1(p.eff[i])} projected, ${pl}${r} that week"><em>${w.w}</em><span><span class="pp">${pl}</span>${r}</span></span>`; }).join("")}</div>`;
 }
 /* The playoff column wherever a list of players has one (Targets, Waivers, kickers, defenses):
    each playoff game on its own - his rank at the position that week - with his rank and average
@@ -2570,7 +2627,7 @@ function renderTable(list){
       <div class="scroll">${wide(ps, keys, poss.length === 1, 0)}</div></div>`;
   }).join("");
   $("rscroll").innerHTML = html || `<div class="chip">Nobody matches</div>`;
-  if(phone) return;
+  if(phone){ fitTables($("rscroll")); return; }
   // a table too wide for the page loses columns off the right into the panel under each row
   for(const [lab, poss] of GROUPS){
     const box = document.querySelector(`#rscroll .ptab[data-g="${lab}"] .scroll`);
@@ -3356,10 +3413,12 @@ function renderDeal(){
       ${vbars}`;
     sumV = `<b style="color:${color}">${call}</b>${REG.length ? `<span class="${cls(j.me.reg)}">${sgn(j.me.reg)}</span>` : ""}${PO.length ? `<span class="${cls(j.me.po)}">${sgn(j.me.po)} PO</span>` : ""}`;
   }
-  if(any) full += `<div class="dfoot"><button class="b" id="clear">Clear</button>${ready ? `<button class="b go" id="bank" title="Apply this trade to the rosters here, so the next one is built on top of it">Bank this trade</button>` : ""}</div>`;
+  const foot = any ? `<div class="dfoot"><button class="b" id="clear">Clear</button>${ready ? `<button class="b go" id="bank" title="Apply this trade to the rosters here, so the next one is built on top of it">Bank this trade</button>` : ""}</div>` : "";
   $("deal").classList.toggle("open", S.dealOpen);
+  $("v-builder").classList.toggle("dopen", S.dealOpen);
+  bankLabel();
   $("deal").innerHTML = `<button class="dsum" id="dsum"><div class="mid"><div class="who">${sumWho}</div><div class="v">${sumV}</div></div><span class="tog">${S.dealOpen ? "Hide" : "Details"}</span></button>
-    <div class="dfull">${full}</div>`;
+    <div class="dfull">${full}</div>${foot}`;
 }
 function renderBuilder(){
   const partner = TEAMS[+$("partner").value];
@@ -3681,6 +3740,7 @@ function show(v){
   for(const k of VIEWS) $("v-" + k).hidden = k !== v;
   refit(v);
   document.querySelectorAll("#sub button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  bankLabel();
   try { history.replaceState(null, "", "#" + v); } catch(e){}
 }
 function renderAll(){ recompute(); SEARCHING = "Searching every team…"; BESTWILL = {}; CHAINRUN++; CHAINPK = null; CHAINING = ""; renderBank(); renderTargets(); renderTiles("tiles", false); renderRoster(); renderBuilder(); renderWaivers(); renderTeams(); searchPackages(); }
@@ -3834,7 +3894,8 @@ function boot(d){
     if(u){ BANK.splice(+u.dataset.unbank, 1); saveBank(); applyBank(); renderAll(); return; }
     const b = e.target.closest("[data-bank]"); if(!b) return;
     if(b.dataset.bank === "clear"){ BANK = []; saveBank(); applyBank(); renderAll(); }
-    else { show("builder"); $("v-builder").scrollTop = 0; }
+    else if(MQ.matches && S.view === "builder" && !S.dealOpen){ S.bankOpen = !S.bankOpen; bankLabel(); $("v-builder").scrollTop = 0; }
+    else { S.bankOpen = true; if(MQ.matches && S.dealOpen){ S.dealOpen = false; renderBuilder(); } show("builder"); $("v-builder").scrollTop = 0; }
   });
   $("ntiles").onclick = e => {
     const b = e.target.closest("button.tile"); if(!b) return;
@@ -3923,9 +3984,10 @@ function boot(d){
   };
   $("deal").onclick = e => {
     const pw = e.target.closest("button[data-pvw]");
-    if(pw){ S.pvWk = pw.dataset.pvw === "" ? null : +pw.dataset.pvw; const y = $("deal").scrollTop; renderBuilder(); $("deal").scrollTop = y; return; }
+    const stay = fn => { const f = $("deal").querySelector(".dfull"), y = $("deal").scrollTop, y2 = f ? f.scrollTop : 0; fn(); renderBuilder(); $("deal").scrollTop = y; const g = $("deal").querySelector(".dfull"); if(g) g.scrollTop = y2; };
+    if(pw){ stay(() => (S.pvWk = pw.dataset.pvw === "" ? null : +pw.dataset.pvw)); return; }
     const pv = e.target.closest("button[data-pv]");
-    if(pv){ S.pvSide = pv.dataset.pv; renderBuilder(); return; }
+    if(pv){ stay(() => (S.pvSide = pv.dataset.pv)); return; }
     if(e.target.closest("#dsum")){ S.dealOpen = !S.dealOpen; renderBuilder(); return; }
     if(e.target.closest("#clear")){ give.clear(); get.clear(); via.clear(); giveB.clear(); S.dealOpen = false; renderBuilder(); return; }
     if(e.target.closest("#bank")){
