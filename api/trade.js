@@ -32,7 +32,7 @@
 
 const MY_TEAM = 10;          // The Bryan Football Team
 const SEASON = 2026;
-const LAST_WEEK = 17;        // league playoffs are weeks 15-17
+const LAST_WEEK = 17;        // the last week that counts; the playoff weeks are 16-17
 const GFL = "https://gfl-dashboard.vercel.app/api/espn";
 // A team logo uploaded to ESPN sits on a host that answers 401 unless you are signed in to the
 // league, so a browser can't load it. Those go through the dashboard's logo proxy (it holds the
@@ -858,7 +858,7 @@ doc: a.rec >= 8 ? a.air / a.rec : null, cs: a.tatt ? a.att / a.tatt : 0,
 
     res.status(200).json({
       pulled: new Date().toISOString(), season: SEASON, me: MY_TEAM,
-      through: played, minG, weeks, playoffs: [15, 16, 17], slots,
+      through: played, minG, weeks, playoffs: [16, 17], slots,
       scoring: { rec: recPts != null ? recPts : null, int: intPts != null ? intPts : null },
       sched: lgSched, playoffTeams: (((settings.settings || {}).scheduleSettings || {}).playoffTeamCount) || 6,
       opps, kd: kdModel, vegasWeeks: [...new Set(Object.values(vegas).flatMap(m => Object.keys(m).map(Number)))].sort((a, b) => a - b), proj: { v: 2, src: espnN ? "espn" : "model", players: espnN, weeks: espnProj.filter(Boolean).length, sleeper: slpN, sweeks: slpProj.filter(Boolean).length },

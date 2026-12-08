@@ -66,10 +66,10 @@ applies on Targets (table, top cards, free agents) and Waivers, kickers and defe
   only defenses is headed DEF. The rank tiles at the top each have a *see all* link: the whole league at that
   spot (every team's starters there and their total) or by lineup, with my row marked. On the
   Targets tab the same link sits on the need tiles.
-  **Everyone is read against my lineup**, with two tags a player: one for the rest of the
-  regular season, one for the playoff weeks. The playoff tag shows each playoff game on its
-  own first — his rank at the position that week, coloured by tier, or BYE/OUT — with the
-  three-week average underneath. On my own players the playoff column carries no tier tag
+  **Everyone is read against my lineup**, with two tags a player: one for the weeks before
+  the playoffs, one for the playoff weeks (16 and 17). The playoff tag shows each playoff game
+  on its own first — his rank at the position that week, coloured by tier, or BYE/OUT — with
+  the average of those weeks underneath. On my own players the playoff column carries no tier tag
   (Elite, Starter …): the three games say it. The Targets table's *Playoffs* column is the same
   three games with his rank and average, and when a row is too wide for the window it keeps
   that column and the ✕ and drops *+Repl*, *ROS* and *Price* into the panel first (`pri`).
@@ -193,7 +193,7 @@ with `scrollIntoView`, which also scrolls boxes a thumb cannot. What changed:
 - **A table wider than a phone tightens instead of sliding the page sideways** (`fitTables`:
   a smaller photo and wrapping tags, then no photo). The Roster's *All players*, *Free agents*
   and *Downgrades* lists were 5 to 15 px too wide. Its playoff pills drop the position there
-  (the table is one position) and label the week ("wk 15").
+  (the table is one position) and label the week ("wk 16").
 - **The "No trade with … helps" note** under *Best per team* did not wrap and made the page
   98 px too wide.
 - Picking a week or a team inside Details keeps my place (it used to jump back to the top).
@@ -311,14 +311,23 @@ the whole change. When they play different positions (Jefferson in at WR, Burden
 Warren slides to RB, and it is Swift who is out) the one going out carries his position and
 *out*, and a line underneath says who moved where.
 
-**The weekly rows and the maths are one rule** (`lineupWeek` mirrors `lineup()`, since 12/1). The
-maths has always counted one free agent a starting spot at QB, RB, WR and TE at that position's
-waiver level, so a rostered player who projects under it that week doesn't start. The rows now
-show exactly that: **Waiver pickup 7.7 · over Gesicki 6.6** (my own *starter* call still wins).
-Kickers and defenses get no waiver help in the maths, so an empty one reads **No kicker · 0.0**
-and not "waiver pickup 9.6". Audited on 12/1 for all 12 teams and 5 weeks: the rows add up to the
-maths to the cent (they were up to 9.6 apart before). Trade verdicts did not change. The same rows
-drive the Roster tab's week-by-week lineup, the builder's week view and `startsForMe`.
+**The weekly rows and the maths are one rule** (`lineupWeek` mirrors `lineup()`, since 12/1).
+The same rows drive the Roster tab's week-by-week lineup, the builder's week view and
+`startsForMe`. Kickers and defenses get no waiver help in the maths, so an empty one reads
+**No kicker · 0.0** and not "waiver pickup 9.6".
+
+**Every team starts the best lineup its own roster can field (12/8).** Until then the maths
+counted one free agent a starting spot at QB, RB, WR and TE at that position's waiver level,
+and that free agent took the slot from any rostered player who projected under it that week:
+Herbert at 14.6 lost his slot to "Waiver pickup 15.8", Goff at 15.2 lost mine in week 15. Ten
+of the 48 team-weeks on 12/8 had a made-up pickup in place of a real starter. Now the wire
+ranks below every rostered player who is playing (`FLOOR` is tier 1000, a playing player is
+2000, my bench calls are under 1000), so it only fills a slot the roster cannot fill that
+week: a bye, an injury, no tight end at all. Audited on 12/8 for all 12 teams and the 4 weeks
+left against a brute-force best lineup from each roster: all 48 identical. The only pickup
+left is my tight end slot in week 14 (McBride is on bye and I hold no other tight end); one
+team has no kicker playing in week 14 and scores 0 there. My own starter, bench and
+handcuff calls still apply to my team, and on 12/8 they changed nothing.
 
 ### The lineup, week by week (Roster tab)
 
@@ -341,9 +350,7 @@ flex, and my starter / bench / handcuff calls applied.
   from a row of week buttons that carry each week's total.
 - Picking another team in the roster menu shows that team's lineup instead, and banked trades
   are counted, so it is the lineup as it would stand.
-- The total is the sum of the players shown. The rank tiles can read a point or two higher in
-  a week where the waiver level beats one of my starters, because the lineup maths takes the
-  better of the two.
+- The total is the sum of the players shown, and it is the number the lineup maths uses.
 
 ### The builder
 
@@ -467,7 +474,7 @@ the missing piece, but it has to be paid with something of mine that starts for 
 ### Waivers and FAAB
 
 **Every free agent is listed** (194 on 11/13), not only the ones worth a bid; *Only ones worth a bid*
-narrows it. Each row has his **Rank** at the position for the rest of the regular season and
+narrows it. Each row has his **Rank** at the position for the weeks before the playoffs and
 **Startable**: how many of the weeks left he projects as a playable starter at his position (top
 QB18, RB36, WR36 or TE18 that week, half again the league's starters). Long-term is 60% of the
 weeks or more, short-term 2 or more, fill-in one, and the filter buttons use that. (It used to
@@ -653,28 +660,34 @@ outscored their projections and the league pays for that.
 
 ### Playoffs only (the switch in the header)
 
-When I'm already in, the **Playoffs only** button beside the Projections menu turns the regular
-season off for MY side (`FOCUS`, kept as `trade.focus`; `poOnly()`): my goal becomes
-`GOALS.po` (`wr: 0`), so only weeks 15–17 count in every grade, target, package, chain and
-waiver number; the weeks I play a team in the deal stop counting too; and the per-week number
+When I'm already in, the **Playoffs only** button beside the Projections menu turns the weeks
+before the playoffs off for MY side (`FOCUS`, kept as `trade.focus`; `poOnly()`): my goal
+becomes `GOALS.po` (`wr: 0`), so only weeks 16–17 count in every grade, target, package, chain
+and waiver number; the weeks I play a team in the deal stop counting too; and the per-week number
 on a card stays but is greyed. Every other team is still judged on what IT is playing for. The
-button hides once the regular season is over. On 12/1 it took 1,282 packages to 1,127, none of
+button hides once only the playoff weeks are left. On 12/1 it took 1,282 packages to 1,127, none of
 them costing me in the playoffs.
 
 ### What each team is playing for
 
-Every team plays weeks 15–17: the top six for the title, the bottom six to stay out of last
-place. So nobody sells; what changes with the standings is *which weeks a team cares about*.
+**The playoff weeks are 16 and 17 (since 12/8; they were 15–17).** One constant sets it,
+`PO_WK = 16` in `trade.html`, and `api/trade.js` sends `playoffs: [16, 17]`. Week 15 now counts
+with the weeks before the playoffs: every "wk 14–15" number, tag and tile includes it, the
+playoff column, pills and tiles are weeks 16–17 only, and *Playoffs only* ignores it. The
+standings odds are still played on the scheduled regular-season games alone.
+
+The top six play for the title, the bottom six to stay out of last place. So nobody sells;
+what changes with the standings is *which weeks a team cares about*.
 
 - **The odds.** The regular-season games left (`sched` in the payload, from `mMatchupScore`)
   are played 4,000 times: each team scores its projected lineup that week give or take 24
   points, record ties go to points for. Seeded, so the numbers don't change between loads.
 - **The goal**, from the chance of a top-six finish (`playoffTeams`):
-  - *In the race* (between 10% and 90%): wins now matter most. A point in weeks 10–14 counts
-    1.5, a playoff point 1. It will give up more in the playoffs to win now.
-  - *Safely in* (90% or more): weeks 15–17 matter most (0.75 / 1.75).
-  - *Out of the top six* (10% or less): also weeks 15–17 (0.5 / 1.75), because it is playing
-    to avoid last. It will give ground in weeks 10–14, not in the playoffs.
+  - *In the race* (between 10% and 90%): wins now matter most. A point in the weeks before the
+    playoffs counts 1.5, a playoff point 1. It will give up more in the playoffs to win now.
+  - *Safely in* (90% or more): weeks 16–17 matter most (0.75 / 1.75).
+  - *Out of the top six* (10% or less): also weeks 16–17 (0.5 / 1.75), because it is playing
+    to avoid last. It will give ground in the weeks before, not in the playoffs.
 - **Where it is used.** Each other team's side of a deal is scored with its own weights and its
   own tolerances; my side, the target grades and the package ranking use mine (the fixed
   "playoffs count 1.5×" is gone). Targets states the picture in one line, and a package card

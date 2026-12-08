@@ -871,7 +871,7 @@ td select.st:hover,td select.rl:hover,td select.st:focus,td select.rl:focus{bord
 <div class="tabs">
   <a class="tab" href="/">ADP<span class="tabx"> Board</span></a>
   <div class="tab on">Trade Analyzer</div>
-  <button class="pob" id="pob" hidden aria-pressed="false" title="Already in the playoffs: count only the playoff weeks for my lineup, and ignore what is left of the regular season">Playoffs only</button>
+  <button class="pob" id="pob" hidden aria-pressed="false" title="Count only the playoff weeks, 16 and 17, for my lineup, and ignore the weeks before them">Playoffs only</button>
   <label class="srcw" id="srcw" hidden><span>Projections</span>
     <select id="src" aria-label="Projections from"><option value="espn">ESPN</option><option value="sleeper">Sleeper</option><option value="mix">Mix of both</option></select></label>
 </div>
@@ -1014,6 +1014,7 @@ td select.st:hover,td select.rl:hover,td select.st:focus,td select.rl:focus{bord
 </div>
 <div class="modal" id="pcard" hidden></div>
 <script>
+const PO_WK = 16;          // the playoff weeks start here: 16 and 17. Week 15 counts with the weeks before them
 let D, P, ME, TEAMS = {}, REG = [], PO = [], ALLW = [], COLS = {}, PCT = {}, ALLPK = [], FORPK = [], pkTimer, SEARCH = 0, SEARCHING = "";
 // league view, rebuilt whenever availability changes
 let TGT = {}, BESTWILL = {}, GIVEPK = [], BAR = {}, HAB = {}, OPPW = {};
@@ -1177,7 +1178,7 @@ function roleOf(id){
   return !r || r.r === "A" ? null : r;
 }
 // sort weight for a player in my lineup: starter calls first, bench calls last
-const TIER = r => (!r ? 2000 : r.r === "S" ? 3000 : 1000);
+const TIER = r => (!r ? 2000 : r.r === "S" ? 3000 : 0);
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -1217,20 +1218,21 @@ const avgRk = (p, idx) => { const r = idx.map(i => p.wk[i].rk).filter(x => x != 
 /* ---- lineup maths ---------------------------------------------------------------------
    A roster's worth is what its best legal lineup scores each remaining week, so byes,
    injuries and depth are all priced in: a bench player only counts in weeks he would start.
-   With `floor` on, every starting spot is worth at least what the waiver wire offers at
-   that position - nobody actually starts an empty slot - so a trade is measured against
-   the free alternative, not against zero. */
+   Every team starts the best lineup its OWN roster can field that week. With `floor` on, a
+   slot nobody on the roster can fill (a bye, an injury, no tight end at all) is worth what the
+   waiver wire offers at that position - nobody actually starts an empty slot. The wire never
+   takes a slot from a rostered player who is playing, however low he projects. */
 /* Each entry is tier + points, so one numeric sort orders by tier first: my starter calls
-   (3000), everyone else (2000), the waiver floor (2000, so it still beats a regular who would
-   score less), my bench calls (1000), and anyone not playing that week (0). A handcuff moves up
-   to 2000 in a week his starter is out. `mine` applies my calls - only to my own roster. */
+   (3000), everyone else who is playing (2000), the waiver wire (1000, so it only fills what the
+   roster can't), my bench calls (under 1000), and anyone not playing that week (0). A handcuff
+   moves up to 2000 in a week his starter is out. `mine` applies my calls - only to my own roster. */
 const PI = {QB:0,RB:1,WR:2,TE:3,K:4,DST:5};
 let NS = [0,0,0,0,0,0], NF = 0, FLOOR = [0,0,0,0];
 const BUF = [[],[],[],[],[],[]], FLX = [], desc = (x,y) => y - x;
 // p.ko / p.km hold each week as tier + points (built in recompute); a handcuff is -1 in p.km
 function cuffKey(p, wi, ids){
   const v = p.eff[wi], c = (roleOf(p.id) || {}).c, q = P[c];
-  return q && q.eff[wi] === 0 && q.wk[wi].o !== "BYE" && ids.includes(c) ? 2000 + v : 1000 + v;
+  return q && q.eff[wi] === 0 && q.wk[wi].o !== "BYE" && ids.includes(c) ? 2000 + v : v;
 }
 function lineup(ids, wi, floor, mine, seen){
   for(let k = 0; k < 6; k++) BUF[k].length = 0;
@@ -1262,21 +1264,21 @@ function worth(ids, floor = true, mine = false, seen = false){
 // season-level ordering with my calls applied: starters first, bench calls last
 const rk = (p, mine, seen) => (mine ? TIER(roleOf(p.id)) : 2000) + (seen ? p.padj : p.adj);
 const swap = (ids, out, inn) => ids.filter(id => !out.has(id)).concat([...inn]);
-/* What a team is playing for decides which weeks count. Every team plays weeks 15-17: the top
-   six for the title, the bottom six to stay out of last place. So:
-     race   not safely in the top six yet: the regular-season weeks left count most
-     safe   in: weeks 15-17 count most, the rest is seeding
-     out    can't reach the top six: weeks 15-17 count most (it is playing to avoid last), and
-            it does NOT sell - it just stops caring much about weeks 10-14
-   wr / wp weigh a point in a regular-season week and a playoff week; tr / tp are how much it
-   will give up a week in each to say [likely, worth asking]. */
+/* What a team is playing for decides which weeks count. The playoff weeks are 16-17 (PO_WK):
+   the top six for the title, the bottom six to stay out of last place. So:
+     race   not safely in the top six yet: the weeks before the playoffs count most
+     safe   in: weeks 16-17 count most, the rest is seeding
+     out    can't reach the top six: weeks 16-17 count most (it is playing to avoid last), and
+            it does NOT sell - it just stops caring much about the weeks before
+   wr / wp weigh a point in a week before the playoffs and a playoff week; tr / tp are how much
+   it will give up a week in each to say [likely, worth asking]. */
 const GOALS = {
   race:{k:"race", wr:1.5,  wp:1,    tr:[-0.5, -0.75], tp:[-1.5, -2],    lab:"in the race",    say:"needs wins now"},
-  safe:{k:"safe", wr:0.75, wp:1.75, tr:[-1, -1.5],    tp:[-0.5, -0.75], lab:"safely in",      say:"building for weeks 15–17"},
-  out: {k:"out",  wr:0.5,  wp:1.75, tr:[-1.5, -2.5],  tp:[-0.5, -0.75], lab:"out of the top six", say:"playing weeks 15–17 to stay out of last"},
+  safe:{k:"safe", wr:0.75, wp:1.75, tr:[-1, -1.5],    tp:[-0.5, -0.75], lab:"safely in",      say:"building for weeks 16–17"},
+  out: {k:"out",  wr:0.5,  wp:1.75, tr:[-1.5, -2.5],  tp:[-0.5, -0.75], lab:"out of the top six", say:"playing weeks 16–17 to stay out of last"},
   mid: {k:"mid",  wr:1,    wp:1.5,  tr:[-0.5, -0.75], tp:[-0.5, -0.75], lab:"",               say:""},
-  // mine alone, when I switch "Playoffs only" on: the regular-season weeks left count for nothing
-  po:  {k:"po",   wr:0,    wp:1.75, tr:[-99, -99],    tp:[-0.5, -0.75], lab:"playoffs only",  say:"only weeks 15–17 count"},
+  // mine alone, when I switch "Playoffs only" on: the weeks before the playoffs count for nothing
+  po:  {k:"po",   wr:0,    wp:1.75, tr:[-99, -99],    tp:[-0.5, -0.75], lab:"playoffs only",  say:"only weeks 16–17 count"},
 };
 let FOCUS = "";
 try { FOCUS = localStorage.getItem("trade.focus") || ""; } catch(e){}
@@ -1504,7 +1506,7 @@ function recompute(){
     XSTART[pos] = (byX[Math.min(byX.length, N) - 1] || {xfp:0}).xfp;      // a starter's workload
     RANK[pos] = a.filter(p => p.t).map(p => p.id);
   }
-  FLOOR = SKILL.map(pos => 2000 + (REPL[pos] || 0));
+  FLOOR = SKILL.map(pos => 1000 + (REPL[pos] || 0));
   buildStandings();
   WKN = D.weeks.map((w, i) => { const a = Object.values(P).filter(p => SKILL.includes(p.pos) && p.t && p.base >= 6 && p.af >= 0.9 && p.eff[i] > 0).map(p => p.eff[i] / p.base).sort((x,y) => x - y);
     return a.length >= 20 ? a[a.length >> 1] : 1; });
@@ -1942,7 +1944,7 @@ function tlogo(id){
 const ownTag = p => (p.t ? `<span class="own">${tlogo(p.t)}${esc(ownAb(p))}</span>` : `<span class="own fa">FA</span>`);
 
 /* ---- the lens: everyone is read against MY lineup ----------------------------------------------
-   Two tags a player, one for the rest of the regular season and one for the playoff weeks.
+   Two tags a player, one for the weeks before the playoffs and one for the playoff weeks.
      My players     how good he will be: his rank at the position over those weeks.
                     Elite = top third of the startable ranks, Starter, Fringe (the next half
                     again), Bench.
@@ -2053,7 +2055,7 @@ function renderTiles(el, clickable){
   const place = key => all.slice().sort((a,b) => b.w[key] - a.w[key]).findIndex(x => x.id === ME) + 1;
   const mine = all.find(x => x.id === ME).w;
   const lineupTiles = [];
-  if(REG.length) lineupTiles.push(tile("Lineup · wk " + wkSpan(REG), place("reg"), false, `<div class="tbig">${f1(mine.reg / REG.length)}<small>pts / wk</small></div>`, "regular season", null, "reg"));
+  if(REG.length) lineupTiles.push(tile("Lineup · wk " + wkSpan(REG), place("reg"), false, `<div class="tbig">${f1(mine.reg / REG.length)}<small>pts / wk</small></div>`, "before the playoffs", null, "reg"));
   if(PO.length) lineupTiles.push(tile("Lineup · wk " + wkSpan(PO), place("po"), false, `<div class="tbig">${f1(mine.po / PO.length)}<small>pts / wk</small></div>`, "playoffs", null, "po"));
   if(!clickable) out.push(...lineupTiles);
   // on Targets the weakest spot comes first, and the overall lineup last
@@ -2098,15 +2100,15 @@ function renderTargets(){
     const grp = k => D.teams.filter(t => t.id !== ME && goalOf(t.id).k === k).sort((a, b) => ODDS[b.id].inn - ODDS[a.id].inn).map(t => `${ab(t)} ${oddsPct(ODDS[t.id].inn)}`).join(", ");
     const race = grp("race"), safe = grp("safe"), out = grp("out");
     $("stline").innerHTML = !o || !g.lab ? "" :
-      `<b>Standings.</b> I'm ${me.w}-${me.l} and <b>${oddsPct(o.inn)}</b> to finish in the top six${o.bye >= 0.05 ? ` (${oddsPct(o.bye)} for a week-15 bye)` : ""}, ${g.k === "po" ? `and I have switched to <b>playoffs only</b>: weeks ${wkSpan(PO)} are all that count for me, weeks ${wkSpan(REG)} count for nothing` : `so ${g.k === "race" ? "the regular-season weeks left count most for me" : "weeks 15–17 count most for me"}`}. Every team is judged on what it is playing for. ` +
-      (race ? `<b>In the race</b>, wins now matter most: ${race}. ` : "") + (safe ? `<b>Safely in</b>, building for weeks 15–17: ${safe}. ` : "") +
-      (out ? `<b>Out of the top six</b>, playing weeks 15–17 to stay out of last, so they don't sell: ${out}.` : ""); }
+      `<b>Standings.</b> I'm ${me.w}-${me.l} and <b>${oddsPct(o.inn)}</b> to finish in the top six${o.bye >= 0.05 ? ` (${oddsPct(o.bye)} for a week-15 bye)` : ""}, ${g.k === "po" ? `and I have switched to <b>playoffs only</b>: weeks ${wkSpan(PO)} are all that count for me, weeks ${wkSpan(REG)} count for nothing` : `so ${g.k === "race" ? "the weeks before the playoffs count most for me" : "weeks " + wkSpan(PO) + " count most for me"}`}. Every team is judged on what it is playing for. ` +
+      (race ? `<b>In the race</b>, wins now matter most: ${race}. ` : "") + (safe ? `<b>Safely in</b>, building for weeks ${wkSpan(PO)}: ${safe}. ` : "") +
+      (out ? `<b>Out of the top six</b>, playing weeks ${wkSpan(PO)} to stay out of last, so they don't sell: ${out}.` : ""); }
   // the same three things in a line: where I stand, how long there is to deal, what a free agent is worth
   { const o = ODDS[ME], me = TEAMS[ME], g = goalOf(ME), WT = D.weekTimes || {};
     const openW = D.weeks.filter(w => D.deadline && WT[w] && WT[w][1] + 4 * 3600e3 < D.deadline);
     const dl = D.deadline ? new Date(D.deadline).toLocaleDateString("en-US", {weekday:"short", month:"short", day:"numeric"}) : "";
     const f = [];
-    if(o && g.lab) f.push(`<span class="fact"><b>${me.w}-${me.l}</b> · <b>${oddsPct(o.inn)}</b> top six · ${g.k === "po" ? `playoffs only: just weeks ${wkSpan(PO)} count` : g.k === "race" ? "wins now count most" : "weeks 15–17 count most"}</span>`);
+    if(o && g.lab) f.push(`<span class="fact"><b>${me.w}-${me.l}</b> · <b>${oddsPct(o.inn)}</b> top six · ${g.k === "po" ? `playoffs only: just weeks ${wkSpan(PO)} count` : g.k === "race" ? "wins now count most" : "weeks " + wkSpan(PO) + " count most"}</span>`);
     if(dl) f.push(`<span class="fact">Trade deadline <b>${dl}</b>${openW.length ? ` · wk${openW.length > 1 ? "s" : ""} ${wkList(openW)} left` : ""}</span>`);
     f.push(`<span class="fact">Waiver wire a game: ${SKILL.map(pos => `${pos} <b>${f1(REPL[pos])}</b>`).join(" · ")}</span>`);
     $("facts").innerHTML = f.join("") + `<button class="howb" id="howb" aria-expanded="${S.how ? "true" : "false"}">${S.how ? "Hide the explanation" : "How to read this"} <span>${S.how ? "▴" : "▾"}</span></button>`;
@@ -2359,7 +2361,7 @@ function renderPackages(){
 
 /* ---- kickers and defences -------------------------------------------------------------------
    Free agents, mine for comparison, and (on request) everyone's. Ranked by projected points a
-   week for the rest of the regular season. */
+   week over the weeks before the playoffs. */
 function renderKD(pos){
   const F = D.faab, left = F.left || {}, denom = DEN(), m = (D.kd || {})[pos] || {};
   const mineIds = TEAMS[ME].players.filter(id => P[id].pos === pos), best = mineIds.map(id => P[id]).sort((a,b) => b.ros - a.ros)[0];
@@ -2388,7 +2390,7 @@ function renderKD(pos){
   $("wvall").textContent = S.wvAll ? "Only available and mine" : "Show rostered ones too";
   const cols = [
     {k:"name", h:pos === "K" ? "Kicker" : "Defense", l:true, v:r => r.p.n, html:r => plyX(r.p, r.mine ? `<span class="rtag S">MINE</span>` : r.p.t ? ownTag(r.p) : `<span class="own fa">FA</span>`)},
-    ...(REG.length ? [{k:"ros", h:"Wk " + wkSpan(REG), t:"Projected points a game, rest of the regular season. His bye is not counted", v:r => r.p.ros, html:r => `<b>${f1(r.p.ros)}</b>`}] : []),
+    ...(REG.length ? [{k:"ros", h:"Wk " + wkSpan(REG), t:"Projected points a game in the weeks before the playoffs. His bye is not counted", v:r => r.p.ros, html:r => `<b>${f1(r.p.ros)}</b>`}] : []),
     ...(PO.length ? [{k:"po", pri:7, h:"Playoffs", t:"Projected points a game, weeks " + wkSpan(PO) + ", and his rank at the position each playoff week", po:true, c:true, v:r => r.p.po, html:r => poCell(r.p)}] : []),
     ...(REG.length ? [{k:"reg", h:"+/wk", t:"For free agents, what my lineup gains with him and mine to pick from each week. For rostered ones, his average against my best", sep:true, v:r => dv(r, "reg"), html:r => (dv(r, "reg") == null ? "" : gainCell(dv(r, "reg")))}] : []),
     ...(PO.length ? [{k:"pog", h:"+PO", po:true, v:r => dv(r, "po"), html:r => (dv(r, "po") == null ? "" : gainCell(dv(r, "po")))}] : []),
@@ -2464,7 +2466,7 @@ function renderWaivers(){
     {k:"term", h:"Startable", t:"How many of the weeks left he projects as a playable starter at his position (top QB18, RB36, WR36 or TE18 that week: half again the league's starters, so a flex or bye-week start). Long-term: 60% of them or more. Short-term: 2 or more. Fill-in: one", c:true,
       v:x => ({long:3, short:2, fill:1, none:0})[(x.st || x.term).k] * 100 + (x.st || x.term).use, html:x => termPill(x)},
     hwCol(x => x.p),
-    {k:"rk", h:"Rank", t:"His rank at the position over the rest of the regular season", c:true, v:x => (x.p.rr ? -x.p.rr : null), html:x => (x.p.rr ? `<b>${x.p.pos}${x.p.rr}</b>` : "–")},
+    {k:"rk", h:"Rank", t:"His rank at the position over the weeks before the playoffs", c:true, v:x => (x.p.rr ? -x.p.rr : null), html:x => (x.p.rr ? `<b>${x.p.pos}${x.p.rr}</b>` : "–")},
     {k:"users", h:"Rivals", t:"Other teams he'd be a long-term starter for", v:x => x.users, html:x => String(x.users)},
     {k:"fits", h:"Fits", sep:true, v:x => x.g, html:x => `<span class="fitc">${x.role === "B" ? "Bench" : x.role === "F" ? "My flex" : "Starts"}</span>`, c:true},
   ];
@@ -2528,13 +2530,13 @@ function buildCols(){
     fsos: {k:"fsos", h:"Faced", t:"Average rank of the defences he has already played, against his position (32 = softest)", v:p => (p.fsos != null ? p.fsos : null), f:x => x.toFixed(0), sep:true},
     sos:  {k:"sos", h:"Ahead", t:"Average rank of the defences left in weeks " + wkSpan(REG) + " (32 = softest)", v:p => avgRk(p, REG), f:x => x.toFixed(0)},
     psos: {k:"psos", h:"PO ahead", t:"Average rank of the defences in weeks " + wkSpan(PO) + " (32 = softest)", v:p => avgRk(p, PO), f:x => x.toFixed(0), hd:"po"},
-    oreg: {k:"oreg", c:true, h:"Wk " + wkSpan(REG), t:"Rest of the regular season. My players: how good he'll be at his position. Everyone else: what he adds to my lineup a week, or how far he is behind the starter he'd replace",
+    oreg: {k:"oreg", c:true, h:"Wk " + wkSpan(REG), t:"The weeks before the playoffs. My players: how good he'll be at his position. Everyone else: what he adds to my lineup a week, or how far he is behind the starter he'd replace",
            v:p => (p.lens ? p.lens.reg : p.t === ME && isSingle() && p.rr ? -p.rr : null), html:p => ptag(p, "reg")},
     opo:  {k:"opo", c:true, h:"Playoffs", t:"Weeks " + wkSpan(PO) + ". My players: how good he'll be at his position. Everyone else: what he adds to my lineup a week, or how far he is behind the starter he'd replace", hd:"po",
            v:p => (p.lens ? p.lens.po : p.t === ME && isSingle() && p.rp ? -p.rp : null), html:p => ptag(p, "po")},
   };
   D.weeks.forEach((w, i) => (COLS["w" + i] = {k:"w" + i, h:"Wk " + w, t:"Projected points and opponent, week " + w, v:p => p.eff[i],
-    html:p => wkChip(p, i), hd:(w >= 15 ? "po" : ""), wk:true, sep:(i === 0 || w === 15)}));
+    html:p => wkChip(p, i), hd:(w >= PO_WK ? "po" : ""), wk:true, sep:(i === 0 || w === PO_WK)}));
 }
 const isSingle = () => S.scope === "me" || !!TEAMS[S.scope];
 const usageKeys = pos => pos === "RB" ? ["snap","cs","ts","opp","rzg","rz","td","xtd","ypc","yaco","bt","fdg"]
@@ -2642,21 +2644,21 @@ function renderTable(list){
 
 /* ---- the lineup, week by week ------------------------------------------------------------
    Who starts in each slot in every week left, by the same rules the lineup maths uses: the
-   best available at each position that week, then the best of the leftover backs, receivers
-   and tight ends in the flex, with my starter / bench / handcuff calls applied to my own team.
-   A bye or a week out takes a player off the board. A slot nobody rostered can fill is shown
-   as a waiver pickup at that position's waiver level, which is what the maths counts there. */
+   best the roster has at each position that week, then the best of the leftover backs,
+   receivers and tight ends in the flex, with my starter / bench / handcuff calls applied to my
+   own team. A bye or a week out takes a player off the board. A slot nobody rostered can fill
+   is shown as a waiver pickup at that position's waiver level, which is what the maths counts. */
 function lineupWeek(ids, wi, mine){
   const key = p => { let v = mine ? p.km[wi] : p.ko[wi]; if(v < 0) v = cuffKey(p, wi, ids); return v; };
   const by = {QB:[],RB:[],WR:[],TE:[],K:[],DST:[]};
   for(const id of ids){ const p = P[id], k = by[p.pos] ? key(p) : 0; if(k >= 2000) by[p.pos].push({p, k}); }      // 2000+ = playing, and not a bench call
   /* The waiver wire, exactly as lineup() counts it: one free agent for each starting spot at QB,
-     RB, WR and TE, at that position's waiver level. A rostered player who projects under it
-     that week loses the slot to "waiver pickup" (unless I've called him a starter), and the
-     ones left over can spill into the flex. Kickers and defenses get no such help in the
-     maths, so an empty kicker or defense slot is worth 0 here too. The rows now add up to
-     lineup() for every team and week. */
-  for(const pos of SKILL) for(let i = 0; i < spots(pos); i++) by[pos].push({p:null, pos, k:2000 + (REPL[pos] || 0)});
+     RB, WR and TE, at that position's waiver level, ranked BELOW every rostered player who is
+     playing. So it only shows up in a slot the roster can't fill that week, and a leftover one
+     can fill an empty flex. Kickers and defenses get no such help in the maths, so an empty
+     kicker or defense slot is worth 0 here too. The rows add up to lineup() for every team
+     and week. */
+  for(const pos of SKILL) for(let i = 0; i < spots(pos); i++) by[pos].push({p:null, pos, k:1000 + (REPL[pos] || 0)});
   for(const pos of Object.keys(by)) by[pos].sort((a, b) => b.k - a.k);
   const rows = [], spill = [];
   for(const pos of SKILL){
@@ -2667,14 +2669,6 @@ function lineupWeek(ids, wi, mine){
   for(let i = 0; i < spots("FLEX"); i++){ const e = spill[i]; rows.push({slot:"FLEX", pos:e ? (e.p ? e.p.pos : e.pos) : "WR", p:e ? e.p : null}); }
   for(const [pos, lab] of [["K", "K"], ["DST", "DEF"]]) for(let i = 0; i < spots(pos); i++) rows.push({slot:lab, pos, p:by[pos][i] ? by[pos][i].p : null, none:!by[pos][i]});
   for(const r of rows) r.pts = r.p ? r.p.eff[wi] : r.none ? 0 : (REPL[r.pos] || 0);
-  // who the wire beat: the best of my players left over who could have filled that slot
-  const used = new Set(rows.filter(r => r.p).map(r => r.p.id));
-  for(const r of rows){
-    if(r.p || r.none) continue;
-    let best = null;
-    for(const pos of SKILL) for(const e of by[pos]) if(e.p && !used.has(e.p.id) && (r.slot === "FLEX" ? pos !== "QB" : pos === r.slot) && (!best || e.p.eff[wi] > best.eff[wi])) best = e.p;
-    if(best){ r.over = best; used.add(best.id); }
-  }
   return rows;
 }
 function renderLineupWeeks(){
@@ -2686,13 +2680,13 @@ function renderLineupWeeks(){
   const usual = new Set(lineupOf(ids, mine).rows.filter(r => r.p).map(r => r.p.id));
   for(const pos of ["K", "DST"]){ const a = ids.map(id => P[id]).filter(p => p.pos === pos).sort((a, b) => b.adj - a.adj); a.slice(0, spots(pos)).forEach(p => usual.add(p.id)); }
   const oppOf = w => { if(mine && D.opps && D.opps[w]) return D.opps[w]; const g = ((D.sched || {})[w] || []).find(g => g.includes(tid)); return g ? (g[0] === tid ? g[1] : g[0]) : null; };
-  const head = x => { const o = oppOf(x.w); return `<b>Wk ${x.w}</b><i>${o ? "vs " + esc(tName(o)) : x.w >= 15 ? "playoffs" : ""}</i>`; };
+  const head = x => { const o = oppOf(x.w); return `<b>Wk ${x.w}</b><i>${o ? "vs " + esc(tName(o)) : x.w >= PO_WK ? "playoffs" : ""}</i>`; };
   const total = x => x.rows.reduce((s, r) => s + r.pts, 0);
   const sitting = x => { const inn = new Set(x.rows.filter(r => r.p).map(r => r.p.id));
     return [...usual].filter(id => !inn.has(id) && !(P[id].eff[x.wi] > 0)).map(id => { const p = P[id], g = p.wk[x.wi]; return {p, why:g.o === "BYE" ? "bye" : g.done ? "played" : "out"}; }); };
   const cell = (r, x, big) => {
     if(!r.p && r.none) return `<div class="lwc empty"><span class="lwn">No ${r.slot === "DEF" ? "defense" : "kicker"}</span><span class="lwm">nobody to start this week · 0.0</span></div>`;
-    if(!r.p) return `<div class="lwc empty"${r.over ? ` title="A free agent projects better than ${esc(short(r.over))} (${f1(r.over.eff[x.wi])}) this week"` : ""}><span class="lwn">Waiver pickup</span><span class="lwm"><b>${f1(r.pts)}</b> · ${r.over ? `over ${esc(short(r.over))} ${f1(r.over.eff[x.wi])}` : `no ${r.slot === "FLEX" ? "flex" : r.slot} available`}</span></div>`;
+    if(!r.p) return `<div class="lwc empty" title="Nobody on the roster can fill this slot this week, so it counts a free agent at the waiver level"><span class="lwn">Waiver pickup</span><span class="lwm"><b>${f1(r.pts)}</b> · no ${r.slot === "FLEX" ? "flex" : r.slot} available</span></div>`;
     const p = r.p, g = p.wk[x.wi], fill = !usual.has(p.id);
     // a starter the waiver wire out-projects this week is worth knowing about
     const wire = SKILL.includes(p.pos) && r.slot !== "FLEX" ? REPL[p.pos] || 0 : 0, low = wire && r.pts < wire - 0.05;
@@ -2711,21 +2705,21 @@ function renderLineupWeeks(){
   const bcell = (p, x, big) => { if(!p) return ""; const g = p.wk[x.wi], call = mine && (roleOf(p.id) || {}).r === "B";
     return `<div class="lwc bn"${call ? ' title="My call: bench. He only starts if I change it"' : ""}>${img(p)}<span class="lwt"><span class="lwn" data-pid="${p.id}">${esc(big ? p.n : short(p))}</span><span class="lwm"><b>${f1(p.eff[x.wi])}</b> · ${p.pos === "DST" ? "DEF" : p.pos} · ${g.o}${call ? (big ? " · my bench call" : " · call") : ""}</span></span></div>`; };
   const who = mine ? "My lineup" : esc(t.name) + "'s lineup";
-  const hd = `<div class="sect-h">${who}, week by week <span>who starts in each slot, byes and injuries counted, and the bench players who could start · <em class="lwkey">shaded</em> = filling in for a regular starter · <em class="lwlow">red</em> = under the waiver level that week · <b>Waiver pickup</b> = a free agent projects better than anyone I have there</span><button class="lnk2" id="lwhide">${S.lwHide ? "Show" : "Hide"}</button></div>`;
+  const hd = `<div class="sect-h">${who}, week by week <span>who starts in each slot, byes and injuries counted, and the bench players who could start · <em class="lwkey">shaded</em> = filling in for a regular starter · <em class="lwlow">red</em> = under the waiver level that week · <b>Waiver pickup</b> = nobody on the roster can fill that slot that week</span><button class="lnk2" id="lwhide">${S.lwHide ? "Show" : "Hide"}</button></div>`;
   if(S.lwHide){ el.innerHTML = hd; return; }
   const slots = weeks[0].rows.map(r => r.slot);
   if(innerWidth < 900){
     // one week at a time: eight columns don't fit a phone (the grid can't overflow, its columns are fixed, but under 900px a name no longer fits one)
     if(!(S.lwk >= 0 && S.lwk < weeks.length)) S.lwk = 0;
     const x = weeks[S.lwk], sit = sitting(x), o = oppOf(x.w);
-    el.innerHTML = hd + `<div class="lwpick">${weeks.map((y, i) => `<button data-lw="${i}" class="${i === S.lwk ? "on" : ""}${y.w >= 15 ? " po" : ""}"><b>${y.w}</b><i>${f1(total(y)).replace(/\.\d$/, "")}</i></button>`).join("")}</div>
-      <div class="lwone"><div class="lwoh"><b>Week ${x.w}${o ? " · vs " + esc(TEAMS[o].name) : x.w >= 15 ? " · playoffs" : ""}</b><span>${f1(total(x))} projected</span></div>
+    el.innerHTML = hd + `<div class="lwpick">${weeks.map((y, i) => `<button data-lw="${i}" class="${i === S.lwk ? "on" : ""}${y.w >= PO_WK ? " po" : ""}"><b>${y.w}</b><i>${f1(total(y)).replace(/\.\d$/, "")}</i></button>`).join("")}</div>
+      <div class="lwone"><div class="lwoh"><b>Week ${x.w}${o ? " · vs " + esc(TEAMS[o].name) : x.w >= PO_WK ? " · playoffs" : ""}</b><span>${f1(total(x))} projected</span></div>
         ${x.rows.map(r => `<div class="lwr"><span class="sl">${r.slot}</span>${cell(r, x, true)}</div>`).join("")}
         <div class="lwbh">Bench · could start${x.bench.length ? "" : ": nobody"}</div>${x.bench.map(p => `<div class="lwr"><span class="sl">BN</span>${bcell(p, x, true)}</div>`).join("")}
         ${sit.length ? `<div class="lwsit">Out: ${sit.map(s => `${esc(short(s.p))} <i>${s.why}</i>`).join(" · ")}</div>` : ""}</div>`;
     return;
   }
-  el.innerHTML = hd + `<div class="lwbox"><table class="lwtab"><thead><tr><th class="sl"></th>${weeks.map(x => `<th class="${x.w >= 15 ? "po" : ""}">${head(x)}</th>`).join("")}</tr></thead>
+  el.innerHTML = hd + `<div class="lwbox"><table class="lwtab"><thead><tr><th class="sl"></th>${weeks.map(x => `<th class="${x.w >= PO_WK ? "po" : ""}">${head(x)}</th>`).join("")}</tr></thead>
     <tbody>${slots.map((s, i) => `<tr><td class="sl">${s}</td>${weeks.map(x => `<td>${cell(x.rows[i], x)}</td>`).join("")}</tr>`).join("")}
       <tr class="tot"><td class="sl">Total</td>${weeks.map(x => `<td><b>${f1(total(x))}</b></td>`).join("")}</tr></tbody>
     <tbody class="bnrows">${nb ? Array.from({length:nb}, (_, i) => `<tr><td class="sl">${i ? "" : "Bench"}</td>${weeks.map(x => `<td>${bcell(x.bench[i], x)}</td>`).join("")}</tr>`).join("") : `<tr><td class="sl">Bench</td><td colspan="${weeks.length}"><span class="quiet">nobody on the bench projects as a start</span></td></tr>`}</tbody>
@@ -2736,8 +2730,8 @@ function renderRoster(){
   const list = tableRows();
   const hwKey = (D.winks || {}).players ? ` <span class="hw"><i>HW</i><b>FLEX 12</b></span> = Hayden Winks' week ${D.winks.week} full-PPR rank: FLEX for backs, receivers and tight ends, the position for the rest. None means he didn't rank him this week.` : "";
   $("rhint").innerHTML = (S.scope === "me"
-    ? "The two tags say how good each of my players will be: for the rest of the regular season, and for the playoff weeks."
-    : "Every player is measured against my lineup: <b class='pos-n'>▲</b> the points a week he'd add over the starter he'd replace, <b class='neg-n'>▼</b> how far he is behind him. One tag for the rest of the regular season, one for the playoffs.") + hwKey;
+    ? "The two tags say how good each of my players will be: for the weeks before the playoffs, and for the playoff weeks."
+    : "Every player is measured against my lineup: <b class='pos-n'>▲</b> the points a week he'd add over the starter he'd replace, <b class='neg-n'>▼</b> how far he is behind him. One tag for the weeks before the playoffs, one for the playoffs.") + hwKey;
   renderTable(list);
   $("rcount").textContent = plural(list.length, "player");
   const n = Object.keys(OV).length;
@@ -3379,12 +3373,12 @@ function renderDeal(){
     const wkD = D.weeks.map((w, wi) => wkTot(over[pid], wi) - wkTot(TEAMS[pid].players, wi));
     if(!(S.pvWk >= 0 && S.pvWk < D.weeks.length)) S.pvWk = null;
     const wkBtns = `<div class="pvwk"><button data-pvw=""${S.pvWk == null ? ' class="on"' : ""}><b>Season</b><i>rates</i></button>${D.weeks.map((w, wi) =>
-      `<button data-pvw="${wi}" class="${S.pvWk === wi ? "on" : ""}${w >= 15 ? " po" : ""}"><b>Wk ${w}</b><i class="${Math.abs(wkD[wi]) < 0.05 ? "" : cls(wkD[wi])}">${Math.abs(wkD[wi]) < 0.05 ? "±0" : sgn(wkD[wi])}</i></button>`).join("")}</div>`;
+      `<button data-pvw="${wi}" class="${S.pvWk === wi ? "on" : ""}${w >= PO_WK ? " po" : ""}"><b>Wk ${w}</b><i class="${Math.abs(wkD[wi]) < 0.05 ? "" : cls(wkD[wi])}">${Math.abs(wkD[wi]) < 0.05 ? "±0" : sgn(wkD[wi])}</i></button>`).join("")}</div>`;
     if(S.pvWk != null){
       const wi = S.pvWk, w = D.weeks[wi], R0 = lineupWeek(TEAMS[pid].players, wi, pvMine), R1 = lineupWeek(over[pid], wi, pvMine);
       const cellW = (r, slot) => (r && r.p ? `${img(r.p)}${slot === "FLEX" ? `<em class="pos ${r.p.pos}">${r.p.pos}</em> ` : ""}<span class="ln" data-pid="${r.p.id}">${esc(short(r.p))}</span><i>${f1(r.pts)} · ${r.p.wk[wi].o}</i>`
         : r && r.none ? `<span class="ln">no ${r.slot === "DEF" ? "defense" : "kicker"}</span><i>0.0</i>`
-        : `<span class="ln">waiver pickup${r && r.over ? " over " + esc(short(r.over)) : ""}</span><i>${f1(r ? r.pts : 0)}</i>`);
+        : `<span class="ln">waiver pickup</span><i>${f1(r ? r.pts : 0)}</i>`);
       rows = pairHtml(R0, R1, r => (r ? r.pts : 0), cellW);
       // the bench that week: everyone not in the lineup, with his week (or why he isn't playing)
       const inn = new Set(R1.filter(r => r.p).map(r => r.p.id));
@@ -3394,7 +3388,7 @@ function renderDeal(){
       rest = bn.length ? `<div class="lrh">Bench, week ${w} · ${plural(bn.length, "player")}</div>` + bn.map(bline).join("") : "";
       const t0 = R0.reduce((s, r) => s + r.pts, 0), t1 = R1.reduce((s, r) => s + r.pts, 0), dv = t1 - t0;
       const o = pvMine && D.opps && D.opps[w];
-      diff = `<span class="rk ${dv > 0.05 ? "up" : dv < -0.05 ? "dn" : ""}">Week ${w}${o ? " vs " + esc(tName(o)) : w >= 15 ? " · playoffs" : ""}: ${f1(t0)}<i>→</i>${f1(t1)}${Math.abs(dv) > 0.05 ? ` <span class="${cls(dv)}">${sgn(dv)}</span>` : ""}</span>`;
+      diff = `<span class="rk ${dv > 0.05 ? "up" : dv < -0.05 ? "dn" : ""}">Week ${w}${o ? " vs " + esc(tName(o)) : w >= PO_WK ? " · playoffs" : ""}: ${f1(t0)}<i>→</i>${f1(t1)}${Math.abs(dv) > 0.05 ? ` <span class="${cls(dv)}">${sgn(dv)}</span>` : ""}</span>`;
     }
     const pvBtns = pvTeams.map(id => `<button data-pv="${id === ME ? "me" : id}"${id === pid ? ' class="on"' : ""}>${esc(id === ME ? "Mine" : tName(id))}</button>`).join("");
     const vbars = j.sides.map(s => `<div class="lab" style="margin-top:14px">What it is worth to ${esc(tName(s.id))} &middot; ${WORD[s.will]}</div>
@@ -3620,12 +3614,12 @@ function playerCard(id){
   let lens = "";
   if(skill){
     const cell = (k, lab) => { const h = ptag(p, k); return h ? `<div class="pcl"><span class="lab">${lab}</span><div>${h}</div></div>` : ""; };
-    lens = `<div class="pcls">${cell("reg", "Rest of season · wk " + wkSpan(REG))}${cell("po", "Playoffs · wk " + wkSpan(PO))}</div>`;
+    lens = `<div class="pcls">${cell("reg", "Before playoffs · wk " + wkSpan(REG))}${cell("po", "Playoffs · wk " + wkSpan(PO))}</div>`;
   }
   // schedule, one line a week
   const sched = D.weeks.map((w, i) => {
     const g = p.wk[i], bye = g.o === "BYE", played = !!g.done, out = !bye && !played && p.eff[i] === 0 && g.p > 0;
-    return `<div class="pcw${w >= 15 ? " po" : ""}${bye || out || played ? " off" : ""}" style="${bye || out || played ? "" : rkBg(g.rk)}" title="${g.rk ? ord(g.rk) + " of 32 vs " + p.pos + " (32nd = softest)" : ""}"><span>Wk ${w}</span><b>${bye ? "BYE" : g.o}</b><i>${bye ? "–" : played ? "played" : out ? "out" : f1(p.eff[i])}</i></div>`;
+    return `<div class="pcw${w >= PO_WK ? " po" : ""}${bye || out || played ? " off" : ""}" style="${bye || out || played ? "" : rkBg(g.rk)}" title="${g.rk ? ord(g.rk) + " of 32 vs " + p.pos + " (32nd = softest)" : ""}"><span>Wk ${w}</span><b>${bye ? "BYE" : g.o}</b><i>${bye ? "–" : played ? "played" : out ? "out" : f1(p.eff[i])}</i></div>`;
   }).join("");
   // games so far
   let log = "";
@@ -3676,7 +3670,7 @@ function playerCard(id){
         <div class="own">${owner}</div></div></div>
     ${act ? `<div class="pcact">${act}</div>` : ""}
     ${lens}
-    <div class="pcns">${skill ? num(sgn(p.base - (REPL[p.pos] || 0)), "Over replacement", `a game vs the ${p.pos} waiver wire (${f1(REPL[p.pos] || 0)})`) : ""}${REG.length ? num(f1(sum(REG)), "Rest of season", `${plural(games(REG), "game")} · ${f1(p.ros)} a game`) : ""}${PO.length ? num(f1(sum(PO)), "Playoffs", `${plural(games(PO), "game")} · ${f1(p.po)} a game`) : ""}${p.g != null ? num(f1(p.ppg), "Scored so far", `a game, ${plural(p.g, "game")}`) : ""}</div>
+    <div class="pcns">${skill ? num(sgn(p.base - (REPL[p.pos] || 0)), "Over replacement", `a game vs the ${p.pos} waiver wire (${f1(REPL[p.pos] || 0)})`) : ""}${REG.length ? num(f1(sum(REG)), "Wk " + wkSpan(REG), `${plural(games(REG), "game")} · ${f1(p.ros)} a game`) : ""}${PO.length ? num(f1(sum(PO)), "Playoffs", `${plural(games(PO), "game")} · ${f1(p.po)} a game`) : ""}${p.g != null ? num(f1(p.ppg), "Scored so far", `a game, ${plural(p.g, "game")}`) : ""}</div>
     ${timing}
     ${wv ? `<div class="pcwv">Waivers: ${wv.bid ? `bid <b>$${wv.bid}</b>` : "no bid"} · ${termPill(wv).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()}</div>` : ""}
     <div class="pch">Schedule and projection <span>opponent shaded by how soft it is on ${p.pos === "DST" ? "defences" : p.pos + "s"}; playoff weeks outlined</span></div>
@@ -3753,14 +3747,14 @@ const pickSeg = (id, attr, fn) => ($(id).onclick = e => {
 function boot(d){
   D = d; P = d.players; ME = d.me;
   applySrc();
-  const syncPob = () => { const b = $("pob"); b.hidden = !(d.weeks.some(w => w < 15) && d.weeks.some(w => w >= 15)); b.setAttribute("aria-pressed", FOCUS === "po" ? "true" : "false"); };
+  const syncPob = () => { const b = $("pob"); b.hidden = !(d.weeks.some(w => w < PO_WK) && d.weeks.some(w => w >= PO_WK)); b.setAttribute("aria-pressed", FOCUS === "po" ? "true" : "false"); };
   syncPob();
   $("pob").onclick = () => { FOCUS = FOCUS === "po" ? "" : "po"; try { localStorage.setItem("trade.focus", FOCUS); } catch(x){} syncPob(); renderAll(); if(S.view === "packages") renderPackages(); };
   d.teams.forEach(t => (TEAMS[t.id] = t));
   ORIG = Object.fromEntries(d.teams.map(t => [t.id, t.players.slice()]));
   for(const id of Object.keys(NOGO)) if(!P[id]) delete NOGO[id];
   applyBank();
-  d.weeks.forEach((w, i) => { (w >= 15 ? PO : REG).push(i); ALLW.push(i); });
+  d.weeks.forEach((w, i) => { (w >= PO_WK ? PO : REG).push(i); ALLW.push(i); });
   for(const p of Object.values(P)) p.tr = p.rs || 0;
   OPPW = {};
   for(const [w, t] of Object.entries(d.opps || {})){ const wi = d.weeks.indexOf(+w); if(wi >= 0) (OPPW[t] = OPPW[t] || []).push(wi); }
